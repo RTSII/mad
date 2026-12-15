@@ -75,7 +75,9 @@ Two modes (D-010):
 - Tools: Blender, Inkscape/Affinity, Krita.
 
 ## 12. UI / feedback
-- Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, wind indicator, trajectory hint (guess: partial arc shown on easy, hidden on hard).
+- Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, big wind arrow (length and colour = strength) plus drifting sky streaks.
+- Bold, outlined shell trail that stays on screen until the next shot. Readable aim panel: angle as elevation + direction, power bar, last shot's settings.
+- **Aim assist (D-011):** partial arc + predicted landing zone (strong core, faint splash, width = blast). A setting; on by default while prototyping, to be limited before the slice.
 - Juice: hit-stop, screen shake (with an accessibility toggle), impact flashes.
 
 ## 13. Audio

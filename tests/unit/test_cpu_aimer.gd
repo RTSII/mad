@@ -60,3 +60,28 @@ func _seeded(s: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = s
 	return r
+
+
+func test_normal_cpu_error_shrinks_with_each_shot() -> void:
+	assert_float(CpuAimer.error_scale("normal", 0)).is_equal(1.0)
+	assert_float(CpuAimer.error_scale("normal", 2)).is_less(CpuAimer.error_scale("normal", 0))
+	# Never perfect on normal, however many shots.
+	assert_float(CpuAimer.error_scale("normal", 50)).is_greater(0.0)
+
+
+func test_normal_cpu_first_shots_miss_more_than_later_shots() -> void:
+	var first := 0.0
+	var later := 0.0
+	var rng := _seeded(77)
+	for i in 20:
+		var m := _match_on_flat(0.0)
+		var c := CpuAimer.choose_shot(m, "normal", rng, 0)
+		m.current_tank().angle = c.angle
+		m.current_tank().power = c.power
+		first += m.preview_current().impact.distance_to(m.tanks[0].center())
+		var m2 := _match_on_flat(0.0)
+		var c2 := CpuAimer.choose_shot(m2, "normal", rng, 4)
+		m2.current_tank().angle = c2.angle
+		m2.current_tank().power = c2.power
+		later += m2.preview_current().impact.distance_to(m2.tanks[0].center())
+	assert_float(first).is_greater(later)
