@@ -39,7 +39,10 @@ Rob's explicit OK is still needed before merging when the PR:
 
 ## 5. Stop conditions (when to pause and ask Rob)
 Keep building toward the vertical slice / MVP as far as can be built and tested. Stop only for:
-1. **A failing test or build past the retry budget.** Proposed default, **pending Rob's confirmation:** 3 fix attempts *or* about 60 minutes on the same failure, whichever comes first. Then report: what fails, what was tried, the log link, a recommendation.
+1. **A failing test or build past the retry budget** (confirmed by Rob, Dec 15):
+   - **3 attempts** on the same failure, for builds and tests alike. Then stop and report: what fails, what was tried, the log link, a recommendation.
+   - **Per-run timeouts:** single command 5 min · local test run 10 min · CI run 20 min. A run that hits its timeout counts as a failed attempt.
+   - No overall clock: steady progress across different steps isn't capped, only repeated failure on one thing.
 2. **A clarifying question or decision** only Rob can answer (open items in decisions.md, GDD §16).
 3. **A hand-check** (format in `docs/hand-checks.md`).
 
