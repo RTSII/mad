@@ -38,7 +38,7 @@ Rob doesn't picture unseen alternatives easily. For creative, UI and layout choi
 ## 5. Reminders for open hand-checks
 - Each open hand-check is an unchecked box in the PR body (`- [ ] Hand-check: …`). That list is the source of truth, so the reminder survives across sessions.
 - After a detour, at a natural checkpoint (task done, before a merge, new topic), remind Rob once in a sentence and offer to re-send the steps. Don't repeat it every message.
-- A PR with an open hand-check doesn't merge until Rob ticks it or says to skip it.
+- A PR with an open hand-check doesn't merge until Rob ticks it or says to skip it. (See `docs/workflow.md` for the full merge policy.)
 
 ## 6. Image generation
 - Turn Rob's green-lit plain-English intent into a **concise, positive-only, single-decision** prompt. No "or" branches, no fallbacks, no "NOT/NO" lists.

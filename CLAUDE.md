@@ -7,8 +7,12 @@
 2. If a handoff in `docs/handoffs/` covers your topic, read the newest one.
 
 ## Workflow
-- **One branch + one PR per task.** Branch names: `feat/…`, `fix/…`, `spike/…`, `docs/…`.
-- **Never commit to `main` directly. Merge only after CI passes and Rob says OK.**
+- **Full rules: `docs/workflow.md`.** Agents own the loop: branch → test → PR → watch CI → verify/sign off → merge → update docs → continue or hand off.
+- **One branch + one PR per step.** Branch names: `feat/…`, `fix/…`, `spike/…`, `docs/…`. Never commit to `main` directly.
+- **Agents merge themselves** once CI is green on the latest commit and sign-off is done, for doc-only PRs and work Rob planned/agreed/instructed. Rob's OK is needed only for open hand-checks, test-parameter changes, unagreed work, or anything outside the repo / hard to undo. No CI yet → only doc-only PRs merge; CI is the first build step.
+- **Test integrity:** never change thresholds, tolerances, limits, expected values or skip/disable tests to get green. Only Rob changes those, after discussion. A suspect test → stop and ask.
+- **Whoever delegates, verifies** before merging or building on the result.
+- **Stop only for:** a failure past the retry budget (proposed: 3 attempts or ~60 min on one failure, pending Rob), a question only Rob can answer, or a hand-check. Otherwise keep building toward the vertical slice.
 - **One writer at a time in the local folder** (`C:\Users\rtsii\Desktop\M.A.D` on Cube). Check `git status` first; don't touch someone else's uncommitted work.
 - Lasting facts go in the docs (GDD / ROADMAP / decisions), not in chat.
 - **Handoffs only when leaving the project**, 500-word cap, format in `docs/handoff.md`.

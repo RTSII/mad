@@ -15,7 +15,7 @@ Terrain is the heart of the game; add-ons are built for walkable landscapes, not
 Predictable, previewable by the CPU, reproducible.
 
 **D-005 — Workflow: GitHub repo is the source of truth** · 2026-12-15 · accepted
-Branch + PR per task, merge only on Rob's OK after CI passes. Local folder `M.A.D` on Cube is a clone with one writer at a time.
+Branch + PR per task. Merge policy superseded by D-009. Local folder `M.A.D` on Cube is a clone with one writer at a time.
 
 **D-006 — Renderer** · open
 Forward+ looks best on desktop. Web export only supports the Compatibility renderer (per Godot's stable docs; re-check at decision time), and iOS uses Mobile. Options: (a) desktop-first on Forward+, drop or delay web; (b) build on Compatibility from day one so web works. Needs Rob's call before the look test in Phase 1.
@@ -25,3 +25,6 @@ Heightmap columns (simple, fast, no overhangs) vs 2D mask/SDF (overhangs, tunnel
 
 **D-008 — Simulation separate from presentation** · proposed (mentor review)
 Game rules in node-free GDScript; scenes only display state. Enables CPU shot previews, fast-forward, headless CPU-vs-CPU runs, and unit tests. Cost: a bit more structure up front than "put logic on the tank node".
+
+**D-009 — Agents own CI and merging; test integrity** · 2026-12-15 · accepted (Rob)
+Agents watch CI and merge their own PRs when green and signed off, for doc-only and Rob-agreed work; Rob's OK only for hand-checks, test-parameter changes, unagreed work or irreversible steps. Agents never alter test thresholds/limits; only Rob does. Delegating agents verify before continuing. Stop only for retry budget exhaustion, questions for Rob, or hand-checks. Retry budget proposed at 3 attempts / ~60 min per failure, **pending Rob's confirmation**. Details: `docs/workflow.md`. Gave up: Rob reviewing every merge.
