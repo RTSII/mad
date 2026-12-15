@@ -13,3 +13,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 ; Renderer: Forward+, desktop-first (docs/decisions.md D-006).
 renderer/rendering_method="forward_plus"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"

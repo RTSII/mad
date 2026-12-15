@@ -19,6 +19,10 @@ Throwaway-quality code, each in its own branch, to answer one question each:
 3. **Look test:** one tank + terrain chunk with toon shading and outlines at 60 fps on Cube.
 4. **Cameras:** side view → chase cam → back, skippable.
 5. **Grey-box fun test:** boxes and flat colors only, 2 tanks, 3 weapons, keyboard hot-seat. Is aiming and landing a hit fun with zero art?
+Progress:
+- [x] Grey-box v0 (P1 vs CPU): heightmap terrain with craters, angle/power aiming, gravity + wind shells (fixed-step, deterministic), blast damage, basic CPU that test-fires in the sim. Rules in `game/core`, `game/match`, `game/ai`, display in `game/main/prototype.gd`; unit tests in `tests/unit`. Covers spikes 2 and part of 1 and 5.
+- [ ] Grey-box v1: 3 weapons, keyboard hot-seat for 2 humans, fall damage, 3D terrain carve within frame budget.
+
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.
 
 ## Phase 2 — Vertical slice

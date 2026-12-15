@@ -24,7 +24,7 @@ Forward+ gives the best look on Windows desktop, which is the V1 target. Web exp
 Heightmap columns (simple, fast, no overhangs) vs 2D mask/SDF (overhangs, tunnels, more work). Recommendation: start with heightmap; decide for good after the terrain spike.
 
 **D-008 — Simulation separate from presentation** · proposed (mentor review)
-Game rules in node-free GDScript; scenes only display state. Enables CPU shot previews, fast-forward, headless CPU-vs-CPU runs, and unit tests. Cost: a bit more structure up front than "put logic on the tank node".
+Game rules in node-free GDScript; scenes only display state. Applied in the grey-box prototype (Dec 15). Enables CPU shot previews, fast-forward, headless CPU-vs-CPU runs, and unit tests. Cost: a bit more structure up front than "put logic on the tank node".
 
 **D-009 — Agents own CI and merging; test integrity** · 2026-12-15 · accepted (Rob)
 Agents watch CI and merge their own PRs when green and signed off, for doc-only and Rob-agreed work; Rob's OK only for hand-checks, test-parameter changes, unagreed work or irreversible steps. Agents never alter test thresholds/limits; only Rob does. Delegating agents verify before continuing. Stop only for retry budget exhaustion, questions for Rob, or hand-checks. Retry budget (confirmed by Rob): 3 attempts on the same failure for builds and tests; per-run timeouts 5 min per command, 10 min per local test run, 20 min per CI run, a timeout counts as a failed attempt; no overall clock. Details: `docs/workflow.md`. Gave up: Rob reviewing every merge.
