@@ -1,0 +1,32 @@
+# --- Godot 4 ---
+.godot/
+/android/
+*.translation
+# Export output (builds never go in git; attach to GitHub Releases instead)
+/build/
+/builds/
+/exports/
+
+# --- Art tool backups / temp ---
+*.blend1
+*.blend2
+*.blend@
+*.kra~
+*~
+*.tmp
+*.bak
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# --- Secrets / local-only settings ---
+.env
+.env.*
+*.keystore
+.claude/settings.local.json

@@ -1,0 +1,100 @@
+# M.A.D — Game Design Document
+
+> Status: **living draft v0.1** (Dec 15, 2026). Facts come from Rob unless marked **(guess)**, which means Claude proposed it and Rob hasn't confirmed it. Change this doc by PR; record big calls in `decisions.md`.
+
+## 1. Pitch
+A modern take on Scorched Earth / Tank Wars: turn-based artillery duels on carvable terrain, rendered in stylized 3D, where cutting-edge real military tech (Area 51 / Skunkworks) collides with alien and AI weapons. Every shot is a little cinematic, every hit gets a comic-book pop.
+
+## 2. Design pillars (guess, for Rob to edit)
+1. **Readable skill.** Angle, power and wind are predictable. A miss should always feel like *your* miss.
+2. **Every shot is a show.** Chase cam, impact hit-stop, bold comic text. But the show never slows the game down: everything is skippable.
+3. **Couch chaos.** Built for 2 to 4 people on one screen with controllers, plus a solid CPU for solo play.
+4. **Plausible-then-alien.** Weapons start grounded in real experimental tech and escalate into alien/AI weirdness.
+
+## 3. Platform and tech
+- Engine: **Godot 4** (4.8 stable at time of writing), GDScript.
+- V1: Windows desktop (Steam-ready later). Browser export is a "maybe" (see decisions D-006: it limits the renderer). iOS after V1.
+- **2.5D**: full 3D rendering; gameplay is locked to a 2D vertical plane (X = across, Y = up).
+
+## 4. Core loop
+- **Turn:** pick weapon → set angle and power (optional: move with limited fuel, guess) → fire → chase cam → impact → damage, terrain carve, gravity settle → next player.
+- **Round:** play turns until one tank (or team) is left.
+- **Match:** N rounds (guess: 3 to 10, set in lobby). Shop between rounds.
+- **Meta:** permanent XP and unlocks across matches (see §10).
+
+## 5. Cameras
+- **Side view (aiming):** default view; framed on the active tank with enough of the arc visible. (Guess: orthographic-feel via a long-lens perspective camera so 3D depth still reads.)
+- **Chase cam:** rides just behind/above the shell in flight, cuts back to side view on impact. Skippable (instant resolve).
+- **Recon flyover:** at round start, a fast sweep from the player tank across the terrain, ending on a framed shot of all enemies with comic labels (distance, HP, wind). On later turns, a short pan only if terrain changed a lot. Always skippable.
+- **Pacing budget (guess):** target ≤ 8 s for a typical human turn's camera work and ≤ 2 s for a fast-forwarded CPU turn. With 4 players this is what keeps rounds from dragging.
+
+## 6. Physics ("arcade-real")
+- Predictable gravity, wind (changes per turn, guess) and momentum. No full rigid-body sim.
+- Projectiles are simulated by our own fixed-step code, not Godot physics bodies, so the CPU can preview shots and results are reproducible. (guess, strongly recommended)
+- Weapons may bend the rules (homing, gravity wells, phasing through terrain).
+- Tanks fall when the ground under them is carved away; fall damage (guess, a Scorched Earth staple).
+
+## 7. Terrain
+- Custom-built, carvable, **no 3D terrain addons**.
+- Gameplay truth is 2D (guess: a heightmap column array or 2D mask/SDF on the gameplay plane); the 3D look is generated from it (extruded mesh with depth, stylized backdrop behind). Recommended start: heightmap columns, which make dirt collapse and tank falling trivial; switch to a mask only if overhangs/tunnels prove essential (D-007).
+- Biomes later (guess): desert test range, salt flats, crash-site canyon, arctic radar station.
+
+## 8. Tanks
+- Stats: HP, armor, fuel (move), shield slot, inventory.
+- Vertical slice: one tank. Later: several chassis unlocked through progression, each with a small trait (guess).
+
+## 9. Weapons and defenses
+**Theme:** real experimental tech → alien/AI tech. **Not** steampunk, cyberpunk or Mad Max.
+
+Vertical-slice set of ~5 (all guesses, to cover different skills):
+| Weapon | Role |
+|---|---|
+| Standard HE shell | Baseline, teaches the arc |
+| Cluster / MIRV | Splits at apex, area denial |
+| Digger / bunker buster | Carves terrain, buries or drops tanks |
+| Railgun slug | Fast, flat-ish, low wind effect, small blast |
+| Graviton well (alien) | Pulls shells and tanks, bends the rules |
+
+**Defenses** (build after the core loop is fun; highest balance risk): energy shields, point-defense / iron-dome interceptor, drones (guess: one-shot interceptor or spotter), decoys, terrain builders. Defenses are what make this feel modern rather than a remake; they need careful counterplay so turns don't become "shoot, blocked, repeat".
+
+## 10. Modes, players and progression
+- **Lobby:** slots, each Human / CPU / Off. 2 to 4 slots in V1 (guess; 6 was floated earlier). Round-robin turns.
+- **Priority:** P1 vs CPU first → 2 humans hot-seat → up to 4.
+- **Input:** physical controllers per human (one pad each), keyboard/mouse for P1.
+- **CPU:** difficulty tiers; fast-forward / skip for CPU turns; CPU-vs-CPU sim toggle for testing and balance.
+- **Match cash:** resets every match. Earned by damage, kills, survival, plus a small comeback bonus (not winner-take-all). Spent in the shop between rounds; sell-back at ~50%.
+- **Permanent progression:** XP and unlocks that carry over (tanks, perks, new items added to the shop catalog), tiered by campaign stage / difficulty / story.
+
+## 11. Art direction
+- Modern stylized 3D, cel/toon shading with crisp outline shaders. No pixel art, no halos, smooth 60 fps motion.
+- Accent UI: bold comic style inspired by Jet Set Radio, fighting-game combo pop-ups, Borderlands and BioShock color. Vector/SVG UI.
+- Tools: Blender, Inkscape/Affinity, Krita.
+
+## 12. UI / feedback
+- Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, wind indicator, trajectory hint (guess: partial arc shown on easy, hidden on hard).
+- Juice: hit-stop, screen shake (with an accessibility toggle), impact flashes.
+
+## 13. Audio
+TBD. Only licensed or self-made music/SFX; keep a `CREDITS.md` with the license of every bought or free asset from day one.
+
+## 14. Technical shape (proposed, from mentor review)
+- **Simulation and presentation are split.** The rules of the game (terrain grid, trajectories, damage, turn order, economy) live in plain GDScript classes with no scene nodes. The 3D scene, cameras and UI only *watch* that state and animate it. This one call makes four features cheap: CPU aiming (it test-fires shots in the sim), fast-forward/skip (run the sim, skip the show), CPU-vs-CPU balance runs (headless, thousands of rounds), and unit tests. See D-008.
+- **Data-driven content.** Each weapon, tank, defense and shop item is a Godot `Resource` (.tres) with its numbers exposed, so balance changes are data edits, not code edits.
+- **Turn state machine:** Lobby → RoundStart (recon) → Aim → Flight → Resolve (damage, carve, settle) → NextTurn / RoundEnd → Shop.
+- **Input:** each human slot is bound to one device in the lobby (pad ID or keyboard). Actions are read per slot, never "any device".
+- **CPU:** sample angle/power with the sim, pick the best hit, then add aim error by difficulty. Wind reading and weapon choice get smarter per tier.
+- **Determinism:** reproducible on the same build and machine (enough for tests and CPU previews). Cross-machine determinism is *not* promised; it only matters if we add online play or replays.
+- **Vector UI pitfall:** Godot rasterizes SVGs at import, so they are not truly vector at runtime. Import UI art at 2x or higher (or the target resolution) and test at 1080p and 4K.
+
+## 15. Out of scope for V1
+
+Online multiplayer, iOS, level editor, mod support.
+
+## 16. Open questions for Rob
+1. **Party game or campaign?** (Changes what "progression" means more than anything else here.)
+2. Can tanks move (fuel), or are they fixed like classic Scorched Earth?
+3. Max players in V1: 4, or keep 6 in mind?
+4. Is browser a real V1 target? (It forces the Compatibility renderer, see D-006.)
+5. Hobby, portfolio, or commercial (Steam) someday? Changes how strict we are about asset licenses and polish.
+6. Roughly how many hours a week? (Only for sizing phases, not a deadline.)
+7. Art: all made by you, bought packs for placeholders, or AI-assisted? (Licensing and style consistency.)

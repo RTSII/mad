@@ -1,0 +1,14 @@
+; Engine configuration file.
+; Godot rewrites this file when you change Project Settings. Edit it in the editor, not by hand.
+
+config_version=5
+
+[application]
+
+config/name="M.A.D"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[rendering]
+
+; Renderer choice is an open decision (see docs/decisions.md D-006).
+renderer/rendering_method="forward_plus"
