@@ -1,6 +1,6 @@
 # M.A.D — Game Design Document
 
-> Status: **living draft v0.1** (Dec 15, 2026). Facts come from Rob unless marked **(guess)**, which means Claude proposed it and Rob hasn't confirmed it. Change this doc by PR; record big calls in `decisions.md`.
+> Status: **living draft v0.2** (Dec 15, 2026). Facts come from Rob unless marked **(guess)**, which means Claude proposed it and Rob hasn't confirmed it. Change this doc by PR; record big calls in `decisions.md`.
 
 ## 1. Pitch
 A modern take on Scorched Earth / Tank Wars: turn-based artillery duels on carvable terrain, rendered in stylized 3D, where cutting-edge real military tech (Area 51 / Skunkworks) collides with alien and AI weapons. Every shot is a little cinematic, every hit gets a comic-book pop.
@@ -13,7 +13,7 @@ A modern take on Scorched Earth / Tank Wars: turn-based artillery duels on carva
 
 ## 3. Platform and tech
 - Engine: **Godot 4** (4.8 stable at time of writing), GDScript.
-- V1: Windows desktop (Steam-ready later). Browser export is a "maybe" (see decisions D-006: it limits the renderer). iOS after V1.
+- V1: Windows desktop on the **Forward+** renderer (D-006). Browser export deferred (it needs the Compatibility renderer). iOS after V1 (Mobile renderer).
 - **2.5D**: full 3D rendering; gameplay is locked to a 2D vertical plane (X = across, Y = up).
 
 ## 4. Core loop
@@ -58,6 +58,10 @@ Vertical-slice set of ~5 (all guesses, to cover different skills):
 **Defenses** (build after the core loop is fun; highest balance risk): energy shields, point-defense / iron-dome interceptor, drones (guess: one-shot interceptor or spotter), decoys, terrain builders. Defenses are what make this feel modern rather than a remake; they need careful counterplay so turns don't become "shoot, blocked, repeat".
 
 ## 10. Modes, players and progression
+Two modes (D-010):
+- **Campaign (lead mode, main dev focus).** Our own story, theme and style; missions with real variety (objectives, terrain, enemy loadouts, modifiers) so it stays fun and functional on every run; and reasons to replay (branching or randomized missions, difficulty tiers, unlocks). This is where M.A.D's identity is built. Structure (mission map, story beats, how runs vary) is designed after the grey-box loop is proven fun.
+- **Battle Mode / Party Mode.** Local multiplayer skirmishes using the same rules and content: lobby slots, hot-seat turns, CPU fill-ins.
+
 - **Lobby:** slots, each Human / CPU / Off. 2 to 4 slots in V1 (guess; 6 was floated earlier). Round-robin turns.
 - **Priority:** P1 vs CPU first → 2 humans hot-seat → up to 4.
 - **Input:** physical controllers per human (one pad each), keyboard/mouse for P1.
@@ -91,10 +95,10 @@ TBD. Only licensed or self-made music/SFX; keep a `CREDITS.md` with the license 
 Online multiplayer, iOS, level editor, mod support.
 
 ## 16. Open questions for Rob
-1. **Party game or campaign?** (Changes what "progression" means more than anything else here.)
+1. ~~Party game or campaign?~~ Answered: both, campaign leads (D-010).
 2. Can tanks move (fuel), or are they fixed like classic Scorched Earth?
 3. Max players in V1: 4, or keep 6 in mind?
-4. Is browser a real V1 target? (It forces the Compatibility renderer, see D-006.)
+4. ~~Is browser a real V1 target?~~ Answered: no, desktop-first on Forward+ (D-006).
 5. Hobby, portfolio, or commercial (Steam) someday? Changes how strict we are about asset licenses and polish.
 6. Roughly how many hours a week? (Only for sizing phases, not a deadline.)
 7. Art: all made by you, bought packs for placeholders, or AI-assisted? (Licensing and style consistency.)
