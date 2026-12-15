@@ -19,17 +19,35 @@ const TRAIL_HOLD := 1.5         ## seconds the real shot's trail stays after imp
 const TRAIL_FADE := 0.6         ## then fades out over this long
 
 const COL_TRAIL := Color(1.0, 0.95, 0.2)
+const SKY_TOP := Color("#4f80b8")
+const SKY_HORIZON := Color("#cfe0ee")
+const DIRT_SURFACE := Color("#7a6448")
+const DIRT_DEEP := Color("#3a2e22")
+const DIRT_LIP := Color("#a08a5c")
+const DIRT_TOP_BACK := Color("#6e5c40")
+const CAM_TILT := 12.0           ## degrees the camera looks down (shows the terrain top = depth)
+const CAM_MIN_WIDTH := 90.0      ## never zoom closer than this many metres across
+const PANEL_FRACTION := 0.2      ## bottom of the screen used by the aim panel
+const TOP_FRACTION := 0.16       ## top of the screen used by HP bars + wind gauge
 const COL_OUTLINE := Color(0.05, 0.05, 0.08)
-# Aim-preview palette "Skunkworks Sonar" (creative pass, Dec 15). Preview = cool neon,
-# real shot = warm yellow, teams keep blue/red. Lime is far from both team colours
-# in hue AND brightness, and pops on both sky and dirt.
-const COL_NEON := Color("#b8ff1f")               # acid lime: core impact + lead round
-const COL_CORE := Color(COL_NEON, 0.85)          # priority 1: where the hit really hurts
-const COL_SPLASH := Color(COL_NEON, 0.28)        # priority 2: same hue, faint = "less of the same"
-const COL_RIM := Color("#efffc2")                # sonar rim lines + pulse ring
-const COL_TRACER := Color.WHITE                  # neutral dashes with ink outline
+# Aim-preview palettes (creative pass with Rob, Dec 15). #1 "Danger" is the default;
+# F2 cycles palettes in debug builds only, for side-by-side review.
+const PALETTES := [
+	{"name": "Danger (red core, amber splash)",
+		"core": Color("#ff2d1f"), "splash": Color("#ffa21f"), "rim": Color("#ffe3a3"),
+		"tracer": Color("#ff3b30"), "lead": Color("#fff2b0")},
+	{"name": "Radar (kelly green core, amber splash)",
+		"core": Color("#1fa84a"), "splash": Color("#f2c200"), "rim": Color("#c8ffd0"),
+		"tracer": Color("#2ecc71"), "lead": Color("#eaffea")},
+]
+var _palette_index := 0
+var COL_CORE: Color      ## priority 1: where the hit really hurts
+var COL_SPLASH: Color    ## priority 2: blast edge, less damage
+var COL_RIM: Color       ## zone rims + sonar ping ring
+var COL_TRACER: Color    ## aim-preview dashes
+var COL_LEAD: Color      ## lead round that "lands" and pings the zone
 const COL_P1 := Color(0.2, 0.55, 1.0)
-const COL_CPU := Color(1.0, 0.3, 0.25)
+const COL_CPU := Color("#9b59ff")   # violet in the grey-box, so red stays free for danger UI
 
 var match_state: MatchState
 var settings := PlayerSettings.new()
@@ -37,6 +55,10 @@ var phase: Phase = Phase.AIM
 var rng := RandomNumberGenerator.new()
 
 var _terrain_mesh: MeshInstance3D
+var _cam: Camera3D
+var _cam_focus := Vector2.ZERO
+var _sky: MeshInstance3D
+var _backdrop: Array[MeshInstance3D] = []
 var _tank_nodes: Array[Node3D] = []
 var _shell: MeshInstance3D
 var _flash: MeshInstance3D
@@ -75,7 +97,19 @@ var _assist_label: Label
 var _banner: Label
 
 
+func _apply_palette(i: int) -> void:
+	_palette_index = i % PALETTES.size()
+	var p: Dictionary = PALETTES[_palette_index]
+	COL_CORE = p.core
+	COL_SPLASH = p.splash
+	COL_RIM = p.rim
+	COL_TRACER = p.tracer
+	COL_LEAD = p.lead
+	_preview_key = ""
+
+
 func _ready() -> void:
+	_apply_palette(0)
 	rng.randomize()
 	_build_world()
 	_build_hud()
@@ -129,6 +163,7 @@ func _process(delta: float) -> void:
 			_process_flight(delta)
 	_process_streaks(delta)
 	_process_trail_fade(delta)
+	_update_camera(delta)
 	_process_tracer(delta)
 	if Input.is_action_just_pressed("ui_cancel"):
 		get_tree().quit()
@@ -152,6 +187,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not settings.aim_assist:
 					_clear_assist()
 				_update_hud()
+			KEY_F2:
+				# Dev-only palette review; never reachable in release exports.
+				if OS.is_debug_build():
+					_apply_palette(_palette_index + 1)
+					print("Palette: ", PALETTES[_palette_index].name)
 			KEY_F11:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -314,7 +354,7 @@ func _process_tracer(delta: float) -> void:
 		var hp := _sub_path(maxf(head - 3.0, 0.0), head)
 		if hp.size() >= 2:
 			_ribbon_strip(back, hp, 1.7, Color(COL_OUTLINE, 0.9), FRONT_Z + 0.55)
-			_ribbon_strip(im, hp, 1.0, COL_NEON, FRONT_Z + 0.6)
+			_ribbon_strip(im, hp, 1.0, COL_LEAD, FRONT_Z + 0.6)
 
 
 ## Points of the predicted path between two arc-length distances.
@@ -363,8 +403,8 @@ func _draw_zone(center: Vector2) -> void:
 	im.clear_surfaces()
 	var r := match_state.rules
 	var core := Damage.core_radius(r)
-	_ground_disc(im, center, r.blast_radius, COL_SPLASH, 0.0)
-	_ground_disc(im, center, core, COL_CORE, 0.02)
+	_ground_disc(im, center, r.blast_radius, Color(COL_SPLASH, 0.45), 0.0)
+	_ground_disc(im, center, core, Color(COL_CORE, 0.85), 0.02)
 	_ground_arc(im, center, r.blast_radius, 0.35, COL_RIM, 0.04)
 	_ground_arc(im, center, core, 0.35, COL_RIM, 0.05)
 
@@ -511,7 +551,7 @@ func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.55, 0.7, 0.85)
+	env.environment.background_color = SKY_HORIZON
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.5, 0.5, 0.55)
 	add_child(env)
@@ -520,19 +560,23 @@ func _build_world() -> void:
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	add_child(sun)
 
-	# Orthographic side view that always shows the full map width, at any aspect ratio.
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	# Orthographic camera tilted slightly down (2.5D): the terrain's top surface
+	# shows as a lit strip, which reads as depth. Framing is dynamic (_update_camera).
 	var w := TerrainHeightmap.new().width()
-	cam.size = w * 1.05
-	# Lowered so the ground sits above the bottom aim panel.
-	cam.position = Vector3(w * 0.5, w * 0.17, 100.0)
-	add_child(cam)
+	_cam = Camera3D.new()
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.keep_aspect = Camera3D.KEEP_WIDTH
+	_cam.rotation_degrees.x = -CAM_TILT
+	_cam.size = w * 1.05
+	_cam.far = 1000.0
+	_cam_focus = Vector2(w * 0.5, 30.0)
+	add_child(_cam)
+	_build_sky()
+	_build_backdrop(w)
 
 	_terrain_mesh = MeshInstance3D.new()
 	var ground := StandardMaterial3D.new()
-	ground.albedo_color = Color(0.45, 0.38, 0.28)
+	ground.vertex_color_use_as_albedo = true
 	_terrain_mesh.material_override = ground
 	add_child(_terrain_mesh)
 
@@ -584,16 +628,135 @@ func _rebuild_terrain() -> void:
 		var x1 := (c + 1) * t.column_spacing
 		var h0 := t.heights[c]
 		var h1 := t.heights[c + 1]
+		# Front face: darker with depth below the surface (vertical gradient).
 		st.set_normal(Vector3.BACK)
-		_quad(st, Vector3(x0, 0, zf), Vector3(x1, 0, zf), Vector3(x1, h1, zf), Vector3(x0, h0, zf))
+		# Drawn down to -40 m (visual only) so dirt fills the screen down to the aim panel.
+		_quad_c(st, [Vector3(x0, -40, zf), Vector3(x1, -40, zf), Vector3(x1, h1, zf), Vector3(x0, h0, zf)],
+			[DIRT_DEEP, DIRT_DEEP, _dirt_at(h1), _dirt_at(h0)])
+		# Top surface: a sunlit lip at the front fading toward the back.
 		st.set_normal(Vector3(h0 - h1, t.column_spacing, 0).normalized())
-		_quad(st, Vector3(x0, h0, zf), Vector3(x1, h1, zf), Vector3(x1, h1, zb), Vector3(x0, h0, zb))
+		_quad_c(st, [Vector3(x0, h0, zf), Vector3(x1, h1, zf), Vector3(x1, h1, zb), Vector3(x0, h0, zb)],
+			[DIRT_LIP, DIRT_LIP, DIRT_TOP_BACK, DIRT_TOP_BACK])
 	_terrain_mesh.mesh = st.commit()
 
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for v in [a, c, b, a, d, c]:
-		st.add_vertex(v)
+func _quad_c(st: SurfaceTool, v: Array, c: Array) -> void:
+	for i in [0, 2, 1, 0, 3, 2]:
+		st.set_color(c[i])
+		st.add_vertex(v[i])
+
+
+func _dirt_at(h: float) -> Color:
+	return DIRT_DEEP.lerp(DIRT_SURFACE, clampf(h / 35.0, 0.0, 1.0))
+
+
+# ---------- camera + depth layers ----------
+
+## Frame every live tank, plus the predicted shot while aiming or the shell in
+## flight. Zooms in when tanks are close, out when the arc is tall. Smoothed.
+func _update_camera(delta: float) -> void:
+	if match_state == null:
+		return
+	var w := match_state.terrain.width()
+	var pts: Array[Vector2] = []
+	for t in match_state.tanks:
+		if t.is_alive():
+			pts.append(t.center())
+	if phase == Phase.FLIGHT and _shot != null:
+		pts.append(Vector2(_shell.position.x, _shell.position.y))
+		pts.append(_shot.impact)
+	elif _preview != null and settings.aim_assist:
+		pts.append(_preview.impact)
+		pts.append(_apex(_preview.path, _preview_shown))
+	var lo := pts[0]
+	var hi := pts[0]
+	for p in pts:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	# Width: fit the points with margin, and tall enough for the arc above the aim panel.
+	var want_w := maxf(hi.x - lo.x + 40.0, CAM_MIN_WIDTH)
+	var usable_h := 1.0 - PANEL_FRACTION - TOP_FRACTION
+	want_w = maxf(want_w, (maxf(hi.y, 30.0) + 8.0) / usable_h * aspect)
+	want_w = minf(want_w, w * 1.05)
+	var view_h := want_w / aspect
+	var cx := clampf((lo.x + hi.x) * 0.5, want_w * 0.5 - 2.0, w - want_w * 0.5 + 2.0)
+	if want_w >= w:
+		cx = w * 0.5
+	# Ground line (y = 0) sits just above the bottom aim panel.
+	var cy := view_h * (0.5 - PANEL_FRACTION)
+	var k := clampf(delta * 2.5, 0.0, 1.0)
+	_cam_focus = _cam_focus.lerp(Vector2(cx, cy), k)
+	_cam.size = lerpf(_cam.size, want_w, k)
+	var back := Vector3(0.0, sin(deg_to_rad(CAM_TILT)), cos(deg_to_rad(CAM_TILT)))
+	_cam.position = Vector3(_cam_focus.x, _cam_focus.y, 0.0) + back * 300.0
+	_sky.scale = Vector3(_cam.size * 1.2, _cam.size / aspect * 1.2, 1.0)
+	# Parallax: far layers follow the camera, so they appear to move slower.
+	for layer in _backdrop:
+		var f: float = layer.get_meta("parallax")
+		layer.position.x = (_cam_focus.x - w * 0.5) * (1.0 - f)
+		layer.position.y = (_cam_focus.y - 30.0) * (1.0 - f)
+
+
+func _apex(path: PackedVector2Array, up_to: int) -> Vector2:
+	var best := path[0]
+	for i in range(0, mini(up_to + 1, path.size()), 4):
+		if path[i].y > best.y:
+			best = path[i]
+	return best
+
+
+func _build_sky() -> void:
+	_sky = MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var v := [Vector3(-0.5, -0.5, 0), Vector3(0.5, -0.5, 0), Vector3(0.5, 0.5, 0), Vector3(-0.5, 0.5, 0)]
+	var c := [SKY_HORIZON, SKY_HORIZON, SKY_TOP, SKY_TOP]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_color(c[i])
+		st.add_vertex(v[i])
+	_sky.mesh = st.commit()
+	var m := _unshaded(Color.WHITE)
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_sky.material_override = m
+	_sky.position = Vector3(0, 0, -800.0)   # camera-local: always behind everything
+	_cam.add_child(_sky)
+
+
+## Two hazy silhouette ranges behind the battlefield (purely decorative).
+func _build_backdrop(w: float) -> void:
+	var layers := [
+		{"z": -140.0, "color": Color("#b4c9dc"), "base": 16.0, "amp": 8.0, "parallax": 0.25, "seed": 11},
+		{"z": -70.0, "color": Color("#94a0ae"), "base": 8.0, "amp": 6.0, "parallax": 0.55, "seed": 23},
+	]
+	for L in layers:
+		var r := RandomNumberGenerator.new()
+		r.seed = L.seed
+		var f1 := r.randf_range(2.0, 4.0) * TAU / w
+		var f2 := r.randf_range(5.0, 9.0) * TAU / w
+		var ph := r.randf_range(0.0, TAU)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_color(L.color)
+		var x := -w
+		while x < w * 2.0:
+			var x2 := x + 2.0
+			var h1: float = L.base + L.amp * sin(x * f1 + ph) + L.amp * 0.4 * sin(x * f2)
+			var h2: float = L.base + L.amp * sin(x2 * f1 + ph) + L.amp * 0.4 * sin(x2 * f2)
+			for vv in [Vector3(x, -60, 0), Vector3(x2, h2, 0), Vector3(x2, -60, 0), Vector3(x, -60, 0), Vector3(x, h1, 0), Vector3(x2, h2, 0)]:
+				st.add_vertex(vv)
+			x = x2
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		var m := _unshaded(Color.WHITE)
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m
+		mi.set_meta("parallax", L.parallax)
+		mi.position.z = L.z
+		add_child(mi)
+		_backdrop.append(mi)
 
 
 func _make_tank(color: Color) -> Node3D:
@@ -747,6 +910,9 @@ func _angle_text(angle: float) -> String:
 
 func _label(size: int, color: Color) -> Label:
 	var l := Label.new()
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	l.add_theme_constant_override("shadow_offset_x", maxi(2, size / 12))
+	l.add_theme_constant_override("shadow_offset_y", maxi(2, size / 10))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -759,6 +925,9 @@ func _flat(color: Color, margin: int = 0) -> StyleBoxFlat:
 	s.bg_color = color
 	s.set_corner_radius_all(6)
 	s.set_content_margin_all(margin)
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 6
+	s.shadow_offset = Vector2(0, 4)
 	return s
 
 
@@ -807,7 +976,7 @@ class WindGauge extends Control:
 		draw_string(font, Vector2(0, 30), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color.WHITE)
 		if strength <= 0.0:
 			return
-		var col := Color(0.4, 1.0, 0.5).lerp(Color(1.0, 0.25, 0.2), strength)
+		var col := Color("#e8f6ff").lerp(Color("#ffb000"), strength)   # calm white -> strong amber
 		var dir := signf(wind)
 		var half := lerpf(30.0, size.x * 0.45, strength)
 		var y := c.y + 18.0
@@ -823,4 +992,7 @@ class WindGauge extends Control:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color(0, 0, 0, 0.55)
 		s.set_corner_radius_all(10)
+		s.shadow_color = Color(0, 0, 0, 0.35)
+		s.shadow_size = 6
+		s.shadow_offset = Vector2(0, 4)
 		return s

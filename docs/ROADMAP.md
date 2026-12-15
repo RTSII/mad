@@ -24,6 +24,7 @@ Progress:
 - [x] Grey-box v0.1 (Rob's first playtest): bold trail, aim assist landing zone (D-011), wind gauge + streaks, big aim HUD, tap/hold aiming, CPU walks its shots in, opens maximized.
 - [x] Grey-box v0.2: animated tracer aim preview from the barrel + pulsing landing zone, FULL/PARTIAL/OFF assist, shot trail fades after impact.
 - [x] Grey-box v0.3: sonar-style landing zone clipped to the dirt, target marker removed, "Skunkworks Sonar" aim palette.
+- [x] Grey-box v0.4: "Danger" palette (red core, amber splash; radar-green runner-up on F2), CPU tank violet, dynamic camera framing, 2.5D tilt + parallax + sky gradient + UI shadows.
 - [ ] Grey-box v1: 3 weapons, keyboard hot-seat for 2 humans, fall damage, 3D terrain carve within frame budget.
 
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.
