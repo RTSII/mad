@@ -30,7 +30,7 @@ Proves the core shot loop first. Campaign framing is kept light here: one missio
 Match cash + shop between rounds, sell-back, recon flyover, defenses (shield + one interceptor), CPU difficulty tiers, CPU fast-forward, CPU-vs-CPU sim mode.
 
 ## Phase 4 — Campaign foundation (lead mode, D-010)
-Campaign structure design pass (story outline, mission map, how runs vary), mission/objective system, first chapter of missions with distinct objectives and modifiers, permanent XP/unlocks tied to campaign progress.
+Campaign structure design pass (story outline, mission map, how runs vary; draft in `docs/campaign.md`), mission/objective system, first chapter of missions with distinct objectives and modifiers, permanent XP/unlocks tied to campaign progress.
 
 ## Phase 5 — Battle / Party Mode (local multiplayer)
 Lobby with Human/CPU/Off slots, 2 humans hot-seat on controllers, then up to 4. Controller assignment screen. Reuses campaign content.
