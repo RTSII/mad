@@ -1,7 +1,7 @@
 # M.A.D — Combat flow and active defense
 
 > Status: **draft v0.1** (Dec 15, 2026). Extends GDD §4 (core loop) and §9 (weapons and defenses). Built from Rob's brainstorm with the coordinator, then a game-dev pass (systems, CPU, local multiplayer, scope) and a creative-director pass (feel, theme, defense ideas).
-> **Agreed by Rob (Dec 15):** weight-based initiative instead of round-robin, a turn timer, **no spam fire and no button mashing**, active defense, rebuilding/refortifying defenses, strategic moves during fights (D-012).
+> **Agreed by Rob (Dec 15):** weight-based initiative instead of round-robin, a turn timer (Campaign too), **no spam fire and no button mashing**, active defense, rebuilding/refortifying defenses, strategic moves during fights, chambering, and a penalty-free pause in every mode (D-012).
 > **(guess)** = Claude proposed it and Rob hasn't confirmed it. Every number here is a guess until the grey-box test (§13) says otherwise. **Open** = needs Rob. All names are working names.
 
 ## 1. The problem we're solving
@@ -56,11 +56,19 @@ flowchart LR
     C --> T
 ```
 
-### Turn timer (guess)
+### Turn timer (Rob: on in Campaign and Battle Mode; lengths are guesses)
 - **Battle/Party Mode:** 20 s per turn, on by default.
-- **Campaign:** 30 s "relaxed" default, can be turned off in settings (**Open**, see §14).
+- **Campaign:** 30 s "relaxed" default, with an off switch in settings (accessibility).
 - The timer runs during aiming only. It pauses during flight, cameras and reactions.
 - Last 5 s: the timeline marker pulses and the ticking SFX speeds up. No sudden auto-fire; running out is a pass (above).
+
+### Pause (Rob, Dec 15): any mode, no penalty
+Campaign and Battle/Party Mode both have a real pause. It freezes everything: turn timer, shell flight, reaction windows, events. Resuming puts you back exactly where you were, with the same time left. Nobody loses a turn, a charge or a Perfect for pausing.
+
+Guard rails so pause stays a life tool, not a tactic (game-dev, guess):
+- **The pause screen covers the battlefield** (blurred, menu on top), so pausing doesn't buy free thinking time while staring at your aim.
+- **Resume with a short lead-in.** If you paused mid-flight or during a reaction window, play resumes from about 1 s before the pause with a quick 3-2-1, so you aren't thrown cold into a timing press, and nobody gains a timing edge by pausing on the frame.
+- **Hot-seat:** any player can pause; the pause menu shows who paused, and any player can resume (guess). Also auto-pauses when a controller disconnects or the window loses focus.
 
 ### UI: the Readiness rail (creative pass)
 A comic-panel strip across the top of the screen. Each combatant is a portrait chip sliding along a rail toward the "NOW" end. The signature interaction is the **ghost chip**: while you pick a weapon or quick action, a translucent copy of your chip slides to where that choice would put you, so you see "heavy shell = the CPU goes twice before me" before you commit.
@@ -130,7 +138,7 @@ One per turn, before you fire. Each adds its cost to your Readiness.
 ## 6. Reading the enemy: the Threat Card (Rob's idea, Dec 15)
 A readout per enemy showing its setup, abilities, loaded weapon and a hint of what it's preparing next. It helps you plan and adjust; it never makes the answer obvious. Same balance rule as recon (`campaign.md` §3): **an edge, never a gate or a win button.** Comps: Into the Breach and Slay the Spire "intents", but fuzzier.
 
-### Chambering: the mechanic that makes "next weapon" honest (guess, game-dev)
+### Chambering: the mechanic that makes "next weapon" honest (agreed by Rob, Dec 15; the +15 cost is a guess)
 A telegraph only means something if it's a commitment. So: **at the end of your turn you chamber your next round.** Enemies see its class. On your next turn you can fire it, or **re-chamber** something else for +15 ticks. Bluffing is allowed: chamber a heavy, then switch to a light shot and pay the tempo. The CPU follows the same rule (it re-chambers only when it judges the switch worth the cost, and harder CPUs bluff a little).
 
 ### What you see, by intel tier
@@ -225,7 +233,7 @@ Runs after the current grey-box PR (PR 5) merges, on a `spike/initiative` branch
 **Build:**
 1. `GameRules.turn_mode` toggle: `ROUND_ROBIN` vs `INITIATIVE` (same map seeds, same CPU).
 2. Light / Standard / Heavy versions of the existing HE shell (60 / 100 / 140 ticks; damage 60% / 100% / 150%).
-3. 20 s turn timer, Readiness rail with ghost chip (boxes and text are fine).
+3. 20 s turn timer with pause (Esc / Start; freezes everything, covers the screen), Readiness rail with ghost chip (boxes and text are fine).
 4. Bulwark timed shield on the defender (Space), with threat slow-mo.
 5. Foam berm quick action (heightmap add).
 6. Chambering + a base-tier Threat Card (text only): chambered class shown above each tank, re-chamber costs +15.
@@ -242,11 +250,11 @@ Runs after the current grey-box PR (PR 5) merges, on a `spike/initiative` branch
 **Pass:** initiative beats round-robin on waiting and choices, without feeling spammy or making rounds longer. **Fail:** we tune costs once, retest, and if it still loses, round-robin plus reactions becomes the fallback (reactions alone still fix "watching").
 
 ## 14. Open questions for Rob
-1. **Turn timer in Campaign:** 30 s default with an off switch (recommended), same 20 s as Battle Mode, or off by default?
+1. ~~Turn timer in Campaign?~~ Answered: yes, on in Campaign too, plus a penalty-free pause in every mode (Rob, Dec 15; §2).
 2. **Movement** (GDD §16 Q2): Reposition assumes limited fuel movement. Recommendation: yes, limited.
 3. **Reaction charges:** 1 per turn (recommended), or a pool you can save up and spend on a big turn?
 4. **Escalation / sudden death:** in every mode (recommended), or Battle Mode only?
 5. **Blitz:** worth keeping on the roadmap, or drop it to keep focus? Recommendation: keep it listed, build last.
-6. **Chambering:** commit your next round's class at the end of your turn, with +15 ticks to switch (recommended)? Or show only what's loaded with no commitment (simpler, but the "next weapon" hint then means little)?
+6. ~~Chambering?~~ Answered: yes (Rob, Dec 15; §6).
 7. **Intel progression:** grow the intel network through an R&D Signals branch plus recon specialists (recommended), or through specialists only?
 8. **Names:** Readiness rail, Threat Card, chambering, Signals branch, Bulwark, Picket, Wasp, Kestrel, foam berm. Keep, or rename?
