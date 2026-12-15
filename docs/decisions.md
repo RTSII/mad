@@ -18,7 +18,7 @@ Predictable, previewable by the CPU, reproducible.
 Branch + PR per task. Merge policy superseded by D-009. Local folder `M.A.D` on Cube is a clone with one writer at a time.
 
 **D-006 — Renderer: desktop-first on Forward+** · 2026-12-15 · accepted (Rob)
-Forward+ gives the best look on Windows desktop, which is the V1 target. Web export only supports the Compatibility renderer (per Godot's stable docs), so a browser build is deferred; if it comes back, it needs its own look pass on Compatibility. iOS (after V1) uses Mobile. Gave up: an early web build for easy sharing.
+Forward+ gives the best look on Windows desktop, which is the V1 target. Web export only supports the Compatibility renderer (per Godot's stable docs), so a browser build is deferred; if it comes back, it needs its own look pass on Compatibility. iOS (after V1) uses Mobile. Forward+ is Godot's default, so `project.godot` has no rendering_method line (the editor strips default values on save); `config/features` still says "Forward Plus". Gave up: an early web build for easy sharing.
 
 **D-007 — Terrain data model** · open
 Heightmap columns (simple, fast, no overhangs) vs 2D mask/SDF (overhangs, tunnels, more work). Recommendation: start with heightmap; decide for good after the terrain spike.
