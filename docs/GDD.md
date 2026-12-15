@@ -37,11 +37,12 @@ A modern take on Scorched Earth / Tank Wars: turn-based artillery duels on carva
 ## 7. Terrain
 - Custom-built, carvable, **no 3D terrain addons**.
 - Gameplay truth is 2D (guess: a heightmap column array or 2D mask/SDF on the gameplay plane); the 3D look is generated from it (extruded mesh with depth, stylized backdrop behind). Recommended start: heightmap columns, which make dirt collapse and tank falling trivial; switch to a mask only if overhangs/tunnels prove essential (D-007).
-- Biomes later (guess): desert test range, salt flats, crash-site canyon, arctic radar station.
+- Biomes, material strata, generation, deploy pads, set pieces and weather: **[`docs/terrain.md`](terrain.md)** (draft). Proposed V1 biomes: Nevada test range (Act 1), arctic early-warning station (Act 2), VIGIL's simulation grid as a reskin (Act 3).
 
-## 8. Tanks
+## 8. Vehicles (was "Tanks")
+- Not just tanks: every platform fires the same ammo and differs by one verb. Roster, staged reveal and seating: **[`docs/vehicles.md`](vehicles.md)** (draft). Proposed starter: the Warden, a compact tracked artillery carrier.
 - Stats: HP, armor, fuel (move), shield slot, inventory.
-- Vertical slice: one tank. Later: several chassis unlocked through progression, each with a small trait (guess).
+- Vertical slice: one vehicle (Warden, guess). V1: about 4 (guess), unlocked through campaign story beats.
 
 ## 9. Weapons and defenses
 **Theme:** real experimental tech → alien/AI tech. **Not** steampunk, cyberpunk or Mad Max.
