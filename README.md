@@ -13,4 +13,4 @@ Status: pre-production (repo skeleton + design docs).
 - [Game design](docs/GDD.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Decisions](docs/decisions.md)
-- [How we work (for AI sessions and humans)](CLAUDE.md)
+- [How we work (for AI sessions and humans)](CLAUDE.md) · [Working with Rob](docs/working-with-rob.md) · [Hand-checks](docs/hand-checks.md)
