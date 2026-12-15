@@ -116,6 +116,7 @@ The round-start **recon flyover** camera (GDD §5) becomes the payoff: it shows 
 
 ### Deployment
 - Pick a start spot from the available positions: high ground, cover, close or far. Each has visible pros and cons (range, exposure, fall risk if the ground is undercut).
+- Positions are validated deploy pads ([`terrain.md`](terrain.md) §7). Biomes per act and set pieces: `terrain.md`. Vehicles unlocked by story beats: [`vehicles.md`](vehicles.md).
 
 ## 6. Pillar 3 — Missions: objectives, modifiers, challenges
 This is where Perfect Dark and Hitman come in: the same artillery rules, played differently because the goal changes.

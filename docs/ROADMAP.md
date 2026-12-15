@@ -22,7 +22,7 @@ Throwaway-quality code, each in its own branch, to answer one question each:
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.
 
 ## Phase 2 — Vertical slice
-One map, one tank, ~5 weapons, P1 vs CPU (one difficulty), side cam + chase cam, damage/HP, win/lose, basic comic hit pop-ups.
+One map (Nevada test range, guess), one vehicle (Warden, guess; see `vehicles.md`), ~5 weapons, deploy pads + slope settle (`terrain.md` §7), P1 vs CPU (one difficulty), side cam + chase cam, damage/HP, win/lose, basic comic hit pop-ups.
 Proves the core shot loop first. Campaign framing is kept light here: one mission wrapper (briefing text + objective + win/lose) so the slice already feels like the start of the campaign, not a disconnected demo.
 **Exit:** a stranger can play a full round without help and wants a second one.
 
