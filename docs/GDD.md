@@ -59,7 +59,7 @@ Vertical-slice set of ~5 (all guesses, to cover different skills):
 
 ## 10. Modes, players and progression
 Two modes (D-010):
-- **Campaign (lead mode, main dev focus).** Our own story, theme and style; missions with real variety (objectives, terrain, enemy loadouts, modifiers) so it stays fun and functional on every run; and reasons to replay (branching or randomized missions, difficulty tiers, unlocks). This is where M.A.D's identity is built. Structure (mission map, story beats, how runs vary) is designed after the grey-box loop is proven fun.
+- **Campaign (lead mode, main dev focus).** Our own story, theme and style; missions with real variety (objectives, terrain, enemy loadouts, modifiers) so it stays fun and functional on every run; and reasons to replay (branching or randomized missions, difficulty tiers, unlocks). This is where M.A.D's identity is built. Structure (mission map, story beats, how runs vary) is designed after the grey-box loop is proven fun. **Campaign design draft: [`docs/campaign.md`](campaign.md)** (War Room + DEFCON, intel-point recon, objectives and modifiers, story spine).
 - **Battle Mode / Party Mode.** Local multiplayer skirmishes using the same rules and content: lobby slots, hot-seat turns, CPU fill-ins.
 
 - **Lobby:** slots, each Human / CPU / Off. 2 to 4 slots in V1 (guess; 6 was floated earlier). Round-robin turns.
