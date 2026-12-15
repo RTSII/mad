@@ -20,8 +20,14 @@ const TRAIL_FADE := 0.6         ## then fades out over this long
 
 const COL_TRAIL := Color(1.0, 0.95, 0.2)
 const COL_OUTLINE := Color(0.05, 0.05, 0.08)
-const COL_CORE := Color(1.0, 0.1, 0.75, 0.95)     # magenta: distinct from both team colours and the ground
-const COL_SPLASH := Color(1.0, 0.65, 0.95, 0.45)
+# Aim-preview palette "Skunkworks Sonar" (creative pass, Dec 15). Preview = cool neon,
+# real shot = warm yellow, teams keep blue/red. Lime is far from both team colours
+# in hue AND brightness, and pops on both sky and dirt.
+const COL_NEON := Color("#b8ff1f")               # acid lime: core impact + lead round
+const COL_CORE := Color(COL_NEON, 0.85)          # priority 1: where the hit really hurts
+const COL_SPLASH := Color(COL_NEON, 0.28)        # priority 2: same hue, faint = "less of the same"
+const COL_RIM := Color("#efffc2")                # sonar rim lines + pulse ring
+const COL_TRACER := Color.WHITE                  # neutral dashes with ink outline
 const COL_P1 := Color(0.2, 0.55, 1.0)
 const COL_CPU := Color(1.0, 0.3, 0.25)
 
@@ -38,6 +44,7 @@ var _trail: MeshInstance3D
 var _assist_arc: MeshInstance3D
 var _assist_back: MeshInstance3D   ## dark outlines, drawn before _assist_arc
 var _zone: MeshInstance3D
+var _ring: MeshInstance3D      ## sonar pulse ring, redrawn every frame
 var _streaks: Array[MeshInstance3D] = []
 var _shot: ShotResult
 var _flight_t := 0.0
@@ -53,7 +60,7 @@ var _preview_shown := 0         ## how many path points the tracer may use
 var _tracer_t := 0.0
 var _zone_pulse := 0.0          ## 1 right after a tracer wave lands, decays to 0
 var _trail_age := -1.0
-var _trail_outline := COL_OUTLINE  ## outline takes the shooter's colour          ## seconds since the real shot landed; -1 = no fading trail
+var _trail_outline := COL_OUTLINE  ## outline takes the shooter's colour
 
 # HUD
 var _hp_bars: Array[ProgressBar] = []
@@ -253,9 +260,10 @@ func _update_assist() -> void:
 	for k in range(1, _preview.path.size()):
 		_preview_len[k] = _preview_len[k - 1] + _preview.path[k].distance_to(_preview.path[k - 1])
 	if _preview.exploded() and settings.assist_full_arc:
-		_draw_zone(_preview.impact.x)
+		_draw_zone(_preview.impact)
 	else:
 		(_zone.mesh as ImmediateMesh).clear_surfaces()
+		(_ring.mesh as ImmediateMesh).clear_surfaces()
 
 
 func _clear_assist() -> void:
@@ -263,6 +271,7 @@ func _clear_assist() -> void:
 	(_assist_arc.mesh as ImmediateMesh).clear_surfaces()
 	(_assist_back.mesh as ImmediateMesh).clear_surfaces()
 	(_zone.mesh as ImmediateMesh).clear_surfaces()
+	(_ring.mesh as ImmediateMesh).clear_surfaces()
 
 
 ## Tracer: dashes stream out of the barrel along the predicted path, like rapid
@@ -282,7 +291,8 @@ func _process_tracer(delta: float) -> void:
 	if prev_head < total and head >= total:
 		_zone_pulse = 1.0
 	_zone_pulse = maxf(_zone_pulse - delta * 2.5, 0.0)
-	_zone.transparency = 0.45 - 0.45 * _zone_pulse   # 0.45 = dimmer, 0 = full strength
+	_zone.transparency = 0.3 - 0.3 * _zone_pulse   # brighter for a moment on each landing
+	_draw_ring()
 	var im := _assist_arc.mesh as ImmediateMesh
 	var back := _assist_back.mesh as ImmediateMesh
 	im.clear_surfaces()
@@ -297,14 +307,14 @@ func _process_tracer(delta: float) -> void:
 		var pts := _sub_path(d, d1)
 		if pts.size() >= 2:
 			_ribbon_strip(back, pts, 0.95, Color(COL_OUTLINE, 0.7 * a), FRONT_Z + 0.45)
-			_ribbon_strip(im, pts, 0.5, Color(1, 1, 1, a), FRONT_Z + 0.5)
+			_ribbon_strip(im, pts, 0.5, Color(COL_TRACER, a), FRONT_Z + 0.5)
 		d += TRACER_SPACING
 	# Lead round: a bigger bright blob that runs the path once per cycle.
 	if head < total:
 		var hp := _sub_path(maxf(head - 3.0, 0.0), head)
 		if hp.size() >= 2:
 			_ribbon_strip(back, hp, 1.7, Color(COL_OUTLINE, 0.9), FRONT_Z + 0.55)
-			_ribbon_strip(im, hp, 1.0, COL_TRAIL, FRONT_Z + 0.6)
+			_ribbon_strip(im, hp, 1.0, COL_NEON, FRONT_Z + 0.6)
 
 
 ## Points of the predicted path between two arc-length distances.
@@ -345,58 +355,92 @@ func _process_trail_fade(delta: float) -> void:
 		_trail_age = -1.0
 
 
-## Ground band under the predicted impact: faint outer splash, strong inner core.
-func _draw_zone(cx: float) -> void:
+## Sonar-style landing zone: the blast circle drawn flat on the front of the
+## terrain, clipped to the dirt (never in the air). That is exactly the dirt the
+## shot will carve. Faint splash disc, strong core disc, pale rims.
+func _draw_zone(center: Vector2) -> void:
 	var im := _zone.mesh as ImmediateMesh
 	im.clear_surfaces()
 	var r := match_state.rules
 	var core := Damage.core_radius(r)
-	_zone_band(im, cx, r.blast_radius, COL_SPLASH, 1.2, 3.0, 0.0)
-	_zone_band(im, cx, core, COL_CORE, 1.6, 3.6, 0.05)
-	# Edge ticks so the left-to-right width reads at a glance.
+	_ground_disc(im, center, r.blast_radius, COL_SPLASH, 0.0)
+	_ground_disc(im, center, core, COL_CORE, 0.02)
+	_ground_arc(im, center, r.blast_radius, 0.35, COL_RIM, 0.04)
+	_ground_arc(im, center, core, 0.35, COL_RIM, 0.05)
+
+
+## Expanding ring from the core out to the splash edge after each lead round lands.
+func _draw_ring() -> void:
+	var im := _ring.mesh as ImmediateMesh
+	im.clear_surfaces()
+	if _preview == null or not _preview.exploded() or not settings.assist_full_arc or _zone_pulse <= 0.0:
+		return
+	var r := match_state.rules
+	var k := 1.0 - _zone_pulse
+	var radius := lerpf(Damage.core_radius(r), r.blast_radius * 1.1, k)
+	_ground_arc(im, _preview.impact, radius, 0.5, Color(COL_RIM, _zone_pulse), 0.06)
+
+
+## Filled circle on the camera-facing side, only where it is inside the ground.
+func _ground_disc(im: ImmediateMesh, c: Vector2, radius: float, color: Color, dz: float) -> void:
 	var terrain := match_state.terrain
-	for edge in [-r.blast_radius, r.blast_radius]:
-		var ex: float = clampf(cx + edge, 0.0, terrain.width())
-		var ey := terrain.height_at(ex)
-		_bar(im, ex, ey - 3.0, ey + 4.0, 0.35, Color(COL_SPLASH, 0.9), 0.1)
-	# Beacon: a tall marker above the impact point so it reads from anywhere.
-	var gy := terrain.height_at(cx)
-	_bar(im, cx, gy, gy + 14.0, 0.6, COL_CORE, 0.15)
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	im.surface_set_color(COL_CORE)
-	for v in [Vector3(cx, gy + 14.0, FRONT_Z + 0.15), Vector3(cx - 2.0, gy + 17.0, FRONT_Z + 0.15), Vector3(cx + 2.0, gy + 17.0, FRONT_Z + 0.15)]:
-		im.surface_add_vertex(v)
-	im.surface_end()
-
-
-func _bar(im: ImmediateMesh, x: float, y0: float, y1: float, width: float, color: Color, dz: float) -> void:
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	im.surface_set_color(color)
-	var z := FRONT_Z + dz
-	_tri_quad(im, Vector3(x - width * 0.5, y0, z), Vector3(x + width * 0.5, y0, z),
-		Vector3(x + width * 0.5, y1, z), Vector3(x - width * 0.5, y1, z))
-	im.surface_end()
-
-
-## Band hugging the ground surface on the camera-facing side, from `below` under
-## the surface to `above` over it, across the given radius.
-func _zone_band(im: ImmediateMesh, cx: float, radius: float, color: Color, above: float, below: float, dz: float) -> void:
-	var terrain := match_state.terrain
-	var x0 := maxf(cx - radius, 0.0)
-	var x1 := minf(cx + radius, terrain.width())
+	var x0 := maxf(c.x - radius, 0.0)
+	var x1 := minf(c.x + radius, terrain.width())
 	if x1 <= x0:
 		return
+	var z := FRONT_Z + dz
+	var steps := maxi(4, int((x1 - x0) / 0.25))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	im.surface_set_color(color)
-	var z := FRONT_Z + dz
-	var steps := maxi(2, int((x1 - x0) / 0.5))
+	var drew := false
 	for s in steps:
 		var xa := lerpf(x0, x1, s / float(steps))
 		var xb := lerpf(x0, x1, (s + 1) / float(steps))
-		var ya := terrain.height_at(xa)
-		var yb := terrain.height_at(xb)
-		_tri_quad(im, Vector3(xa, ya - below, z), Vector3(xb, yb - below, z),
-			Vector3(xb, yb + above, z), Vector3(xa, ya + above, z))
+		var sa := _disc_span(c, radius, xa)
+		var sb := _disc_span(c, radius, xb)
+		if sa.y <= sa.x and sb.y <= sb.x:
+			continue
+		sa.y = maxf(sa.y, sa.x)
+		sb.y = maxf(sb.y, sb.x)
+		_tri_quad(im, Vector3(xa, sa.x, z), Vector3(xb, sb.x, z), Vector3(xb, sb.y, z), Vector3(xa, sa.y, z))
+		drew = true
+	if not drew:   # an empty surface is an error; add a degenerate triangle
+		for _i in 3:
+			im.surface_add_vertex(Vector3(c.x, c.y, z))
+	im.surface_end()
+
+
+## Vertical span (bottom, top) of the circle at x, with the top cut at the ground.
+func _disc_span(c: Vector2, radius: float, x: float) -> Vector2:
+	var dx := x - c.x
+	var h := sqrt(maxf(radius * radius - dx * dx, 0.0))
+	var top := minf(c.y + h, match_state.terrain.height_at(x))
+	return Vector2(c.y - h, top)
+
+
+## Circle outline, drawn only where it is below the ground surface.
+func _ground_arc(im: ImmediateMesh, c: Vector2, radius: float, width: float, color: Color, dz: float) -> void:
+	var terrain := match_state.terrain
+	var z := FRONT_Z + dz
+	var segs := 72
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	im.surface_set_color(color)
+	var drew := false
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var p0 := c + Vector2(cos(a0), sin(a0)) * radius
+		var p1 := c + Vector2(cos(a1), sin(a1)) * radius
+		if not (terrain.is_solid(p0) and terrain.is_solid(p1)):
+			continue
+		var n0 := Vector2(cos(a0), sin(a0)) * width * 0.5
+		var n1 := Vector2(cos(a1), sin(a1)) * width * 0.5
+		_tri_quad(im, Vector3(p0.x - n0.x, p0.y - n0.y, z), Vector3(p1.x - n1.x, p1.y - n1.y, z),
+			Vector3(p1.x + n1.x, p1.y + n1.y, z), Vector3(p0.x + n0.x, p0.y + n0.y, z))
+		drew = true
+	if not drew:
+		for _i in 3:
+			im.surface_add_vertex(Vector3(c.x, c.y, z))
 	im.surface_end()
 
 
@@ -502,6 +546,7 @@ func _build_world() -> void:
 	_assist_back = _overlay_mesh(true, 1)
 	_assist_arc = _overlay_mesh(true, 2)
 	_zone = _overlay_mesh()
+	_ring = _overlay_mesh(true, 3)
 
 	for i in 28:
 		var s := MeshInstance3D.new()

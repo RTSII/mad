@@ -77,9 +77,21 @@ Two modes (D-010):
 ## 12. UI / feedback
 - Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, big wind arrow (length and colour = strength) plus drifting sky streaks.
 - Bold, outlined shell trail that stays on screen until the next shot. Readable aim panel: angle as elevation + direction, power bar, last shot's settings.
-- **Aim assist (D-011):** animated tracer dashes flowing from the barrel along the predicted path, a lead round that pulses the predicted landing zone (strong core, faint splash, width = blast). Modes FULL / PARTIAL / OFF; FULL by default while prototyping, to be limited before the slice.
+- **Aim assist (D-011):** animated tracer dashes flowing from the barrel along the predicted path, a lead round whose landing sends a sonar ping through the predicted landing zone. The zone is the blast circle drawn flat on the terrain face and clipped to the dirt (exactly what gets carved): strong core, faint splash, pale rims. Modes FULL / PARTIAL / OFF; FULL by default while prototyping, to be limited before the slice.
 - The real shot's trail stays ~1.5 s after impact then fades, so old shots never clutter the next turn.
 - Juice: hit-stop, screen shake (with an accessibility toggle), impact flashes.
+
+### Aim-preview palette "Skunkworks Sonar" (Dec 15)
+Preview elements are cool neon, the real shot is warm, teams keep their colours.
+| Element (priority) | Colour |
+|---|---|
+| Core impact (1) + lead round | Acid lime `#B8FF1F`, 85% |
+| Splash zone (2) | Same lime, 28% (reads as "less of the same") |
+| Sonar rims + ping ring | Pale lime `#EFFFC2` |
+| Tracer dashes | White with ink outline `#0D0D14` |
+| Real shot trail | Yellow `#FFF233`, outline in the shooter's team colour |
+| Teams | P1 blue `#338CFF`, CPU red `#FF4D40` |
+Flag: lime vs red is the classic red/green colour-blind pair; they differ strongly in brightness and shape here, but a colour-blind palette option belongs in the accessibility pass.
 
 ## 13. Audio
 TBD. Only licensed or self-made music/SFX; keep a `CREDITS.md` with the license of every bought or free asset from day one.
