@@ -151,6 +151,7 @@ Three separate currencies, each with one job, so they never blur. (guess, but fo
 
 - **Permanent XP / unlocks** (GDD §10) come from campaign progress: new items join the shop catalog and loadout pool for both Campaign and Battle/Party Mode.
 - **Tiering:** what you face scales with **act** (content tier) and **DEFCON** (pressure within an act). What you can unlock is gated by act, so the tech tree follows the story: real experimental tech in Act 1, recovered alien/AI tech from Act 2.
+- **Intel network:** better recon teams and a Signals branch in R&D unlock more detailed enemy readouts (Threat Card tiers) and enable more complex, coordinated missions. See [`combat.md`](combat.md) §6. (Rob, Dec 15)
 - **Difficulty settings** (Easy / Normal / Hard, guess) scale the baseline; DEFCON scales on top. Keep the two separate so players understand which one they control.
 
 ## 8. The secret ending: win by not firing

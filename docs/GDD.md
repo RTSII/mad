@@ -18,6 +18,7 @@ A modern take on Scorched Earth / Tank Wars: turn-based artillery duels on carva
 
 ## 4. Core loop
 - **Turn:** pick weapon → set angle and power (optional: move with limited fuel, guess) → fire → chase cam → impact → damage, terrain carve, gravity settle → next player.
+- **Turn order is weight-based initiative, not round-robin** (D-012, Rob agreed): every action costs time on a Readiness timeline, heavy shots cost more, a turn timer keeps it brisk, and defenders react on the enemy's turn. Full combat flow, active defense, fortifying, enemy Threat Card and level events: **[`docs/combat.md`](combat.md)** (draft).
 - **Round:** play turns until one tank (or team) is left.
 - **Match:** N rounds (guess: 3 to 10, set in lobby). Shop between rounds.
 - **Meta:** permanent XP and unlocks across matches (see §10).
@@ -56,14 +57,14 @@ Vertical-slice set of ~5 (all guesses, to cover different skills):
 | Railgun slug | Fast, flat-ish, low wind effect, small blast |
 | Graviton well (alien) | Pulls shells and tanks, bends the rules |
 
-**Defenses** (build after the core loop is fun; highest balance risk): energy shields, point-defense / iron-dome interceptor, drones (guess: one-shot interceptor or spotter), decoys, terrain builders. Defenses are what make this feel modern rather than a remake; they need careful counterplay so turns don't become "shoot, blocked, repeat".
+**Defenses** (detailed in [`combat.md`](combat.md) §3 and §5: timed reactions, point-defense, fortify and rebuild, with a counter for each; build after the core loop is fun; highest balance risk): energy shields, point-defense / iron-dome interceptor, drones (guess: one-shot interceptor or spotter), decoys, terrain builders. Defenses are what make this feel modern rather than a remake; they need careful counterplay so turns don't become "shoot, blocked, repeat".
 
 ## 10. Modes, players and progression
 Two modes (D-010):
 - **Campaign (lead mode, main dev focus).** Our own story, theme and style; missions with real variety (objectives, terrain, enemy loadouts, modifiers) so it stays fun and functional on every run; and reasons to replay (branching or randomized missions, difficulty tiers, unlocks). This is where M.A.D's identity is built. Structure (mission map, story beats, how runs vary) is designed after the grey-box loop is proven fun. **Campaign design draft: [`docs/campaign.md`](campaign.md)** (War Room + DEFCON, intel-point recon, objectives and modifiers, story spine).
 - **Battle Mode / Party Mode.** Local multiplayer skirmishes using the same rules and content: lobby slots, hot-seat turns, CPU fill-ins.
 
-- **Lobby:** slots, each Human / CPU / Off. 2 to 4 slots in V1 (guess; 6 was floated earlier). Round-robin turns.
+- **Lobby:** slots, each Human / CPU / Off. 2 to 4 slots in V1 (guess; 6 was floated earlier). Initiative turn order (D-012, `combat.md` §2); optional real-time Blitz later (`combat.md` §10).
 - **Priority:** P1 vs CPU first → 2 humans hot-seat → up to 4.
 - **Input:** physical controllers per human (one pad each), keyboard/mouse for P1.
 - **CPU:** difficulty tiers; fast-forward / skip for CPU turns; CPU-vs-CPU sim toggle for testing and balance.
