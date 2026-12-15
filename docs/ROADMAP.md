@@ -22,22 +22,26 @@ Throwaway-quality code, each in its own branch, to answer one question each:
 
 ## Phase 2 — Vertical slice
 One map, one tank, ~5 weapons, P1 vs CPU (one difficulty), side cam + chase cam, damage/HP, win/lose, basic comic hit pop-ups.
+Proves the core shot loop first. Campaign framing is kept light here: one mission wrapper (briefing text + objective + win/lose) so the slice already feels like the start of the campaign, not a disconnected demo.
 **Exit:** a stranger can play a full round without help and wants a second one.
 
 ## Phase 3 — Core game
 Match cash + shop between rounds, sell-back, recon flyover, defenses (shield + one interceptor), CPU difficulty tiers, CPU fast-forward, CPU-vs-CPU sim mode.
 
-## Phase 4 — Local multiplayer
-Lobby with Human/CPU/Off slots, 2 humans hot-seat on controllers, then up to 4. Controller assignment screen.
+## Phase 4 — Campaign foundation (lead mode, D-010)
+Campaign structure design pass (story outline, mission map, how runs vary), mission/objective system, first chapter of missions with distinct objectives and modifiers, permanent XP/unlocks tied to campaign progress.
 
-## Phase 5 — Progression and content
-Permanent XP/unlocks, more tanks/weapons/defenses, more maps/biomes, campaign or party structure (pending decision).
+## Phase 5 — Battle / Party Mode (local multiplayer)
+Lobby with Human/CPU/Off slots, 2 humans hot-seat on controllers, then up to 4. Controller assignment screen. Reuses campaign content.
 
-## Phase 6 — Polish and V1 release
-Audio, menus, settings, accessibility, performance pass, Windows build, (maybe) web build.
+## Phase 6 — Content and replayability
+More tanks/weapons/defenses, more maps/biomes, further campaign chapters, replay hooks (variants, difficulty tiers, challenges).
+
+## Phase 7 — Polish and V1 release
+Audio, menus, settings, accessibility, performance pass, Windows build. (Web build deferred, D-006.)
 
 ## Cut list (what goes first if things drag)
-1. Browser build · 2. 6-player lobby (4 is plenty) · 3. Recon flyover on later turns · 4. Drones and decoys (keep shield + interceptor) · 5. Story campaign (fall back to party mode + unlock ladder) · 6. Extra biomes beyond 2.
+1. Browser build · 2. 6-player lobby (4 is plenty) · 3. Recon flyover on later turns · 4. Drones and decoys (keep shield + interceptor) · 5. Extra biomes beyond 2 · 6. Party Mode beyond 2 players. Campaign is the lead mode (D-010): trim its chapter count before cutting it.
 
 ## Risk register
 | Risk | Why it bites | Mitigation |
