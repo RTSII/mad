@@ -43,7 +43,7 @@ Runner-up: the launcher truck as starter. More novel, but a box launcher reads t
 |---|---|---|---|---|---|
 | **Warden** (tracked artillery carrier) | Baseline | All-round, good slopes | Nothing special | Act 1, mission 1 | **Slice + V1** |
 | **Mule** (launcher truck, HIMARS-style) | **Shoot and scoot**: long move range | Relocating off a carved pad, escaping undercuts | Low HP, poor on steep slopes | End of Act 1: a "convoy under fire" mission | **V1** |
-| **Overwatch** (drone carrier) | **Spotter drones**: reveal fog and wind, one interceptor per round | Night, whiteout, recon-heavy ops | Smaller loadout, lower damage per turn | Early Act 2, from the arctic station | **V1** |
+| **Overwatch** (drone carrier) | **Spotter drones**: reveal fog and wind, one interceptor per round (the Wasp reaction, `combat.md` §3) | Night, whiteout, recon-heavy ops | Smaller loadout, lower damage per turn | Early Act 2, from the arctic station | **V1** |
 | **Drift** (hover platform, alien tech) | **Hovers**: ignores craters and fall damage | Shattered terrain, unstable ground | Wind pushes it; light armor | Act 2, from the crashed alien craft | **V1** |
 | **Bastion** (heavy tracked artillery) | **Heavy loadout + armor** | Boss and survive missions | Barely moves; big target | Act 2/3 | Post-V1 (or swap in for one above) |
 | **Strider** (walker, alien/AI tech) | **Climbs** steep slopes to high pads | Canyon and grid maps | Expensive to build (see §5) | Act 3 | Post-V1 |

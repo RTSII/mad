@@ -31,3 +31,8 @@ Agents watch CI and merge their own PRs when green and signed off, for doc-only 
 
 **D-010 — Modes: Campaign first, plus Battle/Party Mode** · 2026-12-15 · accepted (Rob)
 Two modes. **Campaign** is the lead mode and the main dev focus: it carries the unique story, theme and style, varied missions and gameplay, and the replay hooks that set M.A.D apart. **Battle Mode / Party Mode** is local multiplayer (hot-seat, Human/CPU/Off slots) and reuses the same rules and content. The vertical slice still proves the core shot loop first; campaign structure is built on top once that loop is fun. Gave up: "party mode + unlock ladder" as the default fallback; campaign is now the last thing cut, not the first.
+
+(D-011 is reserved by the grey-box PR 5: aim assist.)
+
+**D-012 — Turn order: weight-based initiative, no spam fire** · 2026-12-15 · accepted (Rob)
+Turns come from a Readiness timeline: each action adds its time cost, the lowest value acts next, and a turn timer (guess: 20 s Battle, 30 s Campaign) keeps it brisk. Defenders get one timed reaction on the enemy's turn; quick actions (move, decoy, drone, fortify, repair) cost time too. Rob ruled out spam fire and button mashing: every reaction or in-flight input is a single timed press. Real-time Blitz is an optional Battle Mode extra, never the core. Numbers are guesses until the initiative grey-box test (`combat.md` §13); if initiative loses that test, round-robin plus reactions is the fallback. Gave up: classic round-robin simplicity and the easiest possible CPU and UI.
