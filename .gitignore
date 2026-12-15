@@ -30,3 +30,6 @@ desktop.ini
 .env.*
 *.keystore
 .claude/settings.local.json
+
+# Test reports (GdUnit4 output)
+/reports/

@@ -7,8 +7,9 @@
 - [ ] Private GitHub repo, push `main`, branch protection on `main`
 - [ ] Install Godot 4.8 stable, open project, commit the files the editor generates
 - [ ] Install Git LFS on Cube
-- [ ] Verify + install add-ons: GdUnit4 (tests), Phantom Camera (cameras); decide on a Godot MCP server
-- [ ] CI: GitHub Actions running GdUnit4 headless on every PR (first build step; code PRs can't merge until this exists, see `docs/workflow.md`)
+- [x] GdUnit4 6.2.3 vendored in `addons/gdUnit4` (tests)
+- [ ] Verify + install Phantom Camera (cameras); decide on a Godot MCP server
+- [x] CI: GitHub Actions (`.github/workflows/ci.yml`): headless import + GdUnit4 tests + Windows export check on every PR and on `main`
 **Exit:** empty project opens, one passing test runs in CI.
 
 ## Phase 1 — Tech spikes (prove the risky parts first)
