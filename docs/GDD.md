@@ -77,7 +77,8 @@ Two modes (D-010):
 ## 12. UI / feedback
 - Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, big wind arrow (length and colour = strength) plus drifting sky streaks.
 - Bold, outlined shell trail that stays on screen until the next shot. Readable aim panel: angle as elevation + direction, power bar, last shot's settings.
-- **Aim assist (D-011):** partial arc + predicted landing zone (strong core, faint splash, width = blast). A setting; on by default while prototyping, to be limited before the slice.
+- **Aim assist (D-011):** animated tracer dashes flowing from the barrel along the predicted path, a lead round that pulses the predicted landing zone (strong core, faint splash, width = blast). Modes FULL / PARTIAL / OFF; FULL by default while prototyping, to be limited before the slice.
+- The real shot's trail stays ~1.5 s after impact then fades, so old shots never clutter the next turn.
 - Juice: hit-stop, screen shake (with an accessibility toggle), impact flashes.
 
 ## 13. Audio

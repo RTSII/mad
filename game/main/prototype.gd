@@ -11,12 +11,17 @@ const FLIGHT_SPEED := 1.6       ## playback speed of shells (1 = real time)
 const CPU_DIFFICULTY := "normal"
 const CPU_THINK_TIME := 2.2     ## seconds the CPU "aims" before firing
 const HOLD_DELAY := 0.3         ## tap = one step; hold longer than this = continuous
-const ASSIST_ARC_FRACTION := 0.35  ## aim assist shows only the first part of the arc
+const ASSIST_ARC_FRACTION := 0.35  ## "partial" aim assist shows only the first part of the arc
+const TRACER_SPEED := 4.0       ## tracer runs the predicted path this many times faster than a real shell
+const TRACER_SPACING := 4.0     ## metres between tracer dashes
+const TRACER_DASH := 1.8        ## dash length (m)
+const TRAIL_HOLD := 1.5         ## seconds the real shot's trail stays after impact
+const TRAIL_FADE := 0.6         ## then fades out over this long
 
 const COL_TRAIL := Color(1.0, 0.95, 0.2)
 const COL_OUTLINE := Color(0.05, 0.05, 0.08)
-const COL_CORE := Color(1.0, 0.15, 0.1, 0.95)
-const COL_SPLASH := Color(1.0, 0.75, 0.2, 0.45)
+const COL_CORE := Color(1.0, 0.1, 0.75, 0.95)     # magenta: distinct from both team colours and the ground
+const COL_SPLASH := Color(1.0, 0.65, 0.95, 0.45)
 const COL_P1 := Color(0.2, 0.55, 1.0)
 const COL_CPU := Color(1.0, 0.3, 0.25)
 
@@ -31,6 +36,7 @@ var _shell: MeshInstance3D
 var _flash: MeshInstance3D
 var _trail: MeshInstance3D
 var _assist_arc: MeshInstance3D
+var _assist_back: MeshInstance3D   ## dark outlines, drawn before _assist_arc
 var _zone: MeshInstance3D
 var _streaks: Array[MeshInstance3D] = []
 var _shot: ShotResult
@@ -41,6 +47,13 @@ var _cpu_shots := {}            ## tank index -> shots fired this round
 var _last_aim := {}             ## tank index -> "angle / power" of its previous shot
 var _hold := {"angle": 0.0, "power": 0.0}
 var _preview_key := ""
+var _preview: ShotResult        ## current predicted shot (aim assist)
+var _preview_len := PackedFloat32Array()  ## cumulative arc length along _preview.path
+var _preview_shown := 0         ## how many path points the tracer may use
+var _tracer_t := 0.0
+var _zone_pulse := 0.0          ## 1 right after a tracer wave lands, decays to 0
+var _trail_age := -1.0
+var _trail_outline := COL_OUTLINE  ## outline takes the shooter's colour          ## seconds since the real shot landed; -1 = no fading trail
 
 # HUD
 var _hp_bars: Array[ProgressBar] = []
@@ -74,6 +87,7 @@ func _new_round() -> void:
 	_cpu_shots.clear()
 	_last_aim.clear()
 	(_trail.mesh as ImmediateMesh).clear_surfaces()
+	_trail_age = -1.0
 	_rebuild_terrain()
 	_sync_tanks()
 	_banner.text = ""
@@ -107,6 +121,8 @@ func _process(delta: float) -> void:
 		Phase.FLIGHT:
 			_process_flight(delta)
 	_process_streaks(delta)
+	_process_trail_fade(delta)
+	_process_tracer(delta)
 	if Input.is_action_just_pressed("ui_cancel"):
 		get_tree().quit()
 
@@ -117,7 +133,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R:
 				_new_round()
 			KEY_TAB:
-				settings.aim_assist = not settings.aim_assist
+				# Cycle: FULL -> PARTIAL -> OFF -> FULL
+				if settings.aim_assist and settings.assist_full_arc:
+					settings.assist_full_arc = false
+				elif settings.aim_assist:
+					settings.aim_assist = false
+				else:
+					settings.aim_assist = true
+					settings.assist_full_arc = true
 				_preview_key = ""
 				if not settings.aim_assist:
 					_clear_assist()
@@ -185,6 +208,9 @@ func _fire() -> void:
 	var t := match_state.current_tank()
 	_last_aim[match_state.current] = "%s / %.1f" % [_angle_text(t.angle), t.power]
 	_clear_assist()
+	_trail_outline = COL_P1 if match_state.current == 0 else COL_CPU
+	_trail_age = -1.0
+	_trail.transparency = 0.0
 	# The rules resolve the whole shot now; we just replay it.
 	_shot = match_state.fire_current()
 	_flight_t = 0.0
@@ -200,6 +226,7 @@ func _process_flight(delta: float) -> void:
 	_draw_ribbon(_trail.mesh as ImmediateMesh, _shot.path, i, 0.9, true)
 	if i >= _shot.path.size() - 1:
 		_shell.visible = false
+		_trail_age = 0.0
 		if _shot.exploded():
 			_boom(_shot.impact)
 		_rebuild_terrain()
@@ -213,22 +240,109 @@ func _update_assist() -> void:
 	if not settings.aim_assist:
 		return
 	var t := match_state.current_tank()
-	var key := "%.2f|%.2f|%d" % [t.angle, t.power, match_state.current]
+	var key := "%.2f|%.2f|%d|%s" % [t.angle, t.power, match_state.current, settings.assist_full_arc]
 	if key == _preview_key:
 		return
 	_preview_key = key
-	var shot := match_state.preview_current()
-	var shown := int(shot.path.size() * ASSIST_ARC_FRACTION)
-	_draw_ribbon(_assist_arc.mesh as ImmediateMesh, shot.path, shown, 0.45, false)
-	if shot.exploded():
-		_draw_zone(shot.impact.x)
+	_preview = match_state.preview_current()
+	_preview_shown = _preview.path.size() - 1
+	if not settings.assist_full_arc:
+		_preview_shown = int(_preview.path.size() * ASSIST_ARC_FRACTION)
+	_preview_len.resize(_preview.path.size())
+	_preview_len[0] = 0.0
+	for k in range(1, _preview.path.size()):
+		_preview_len[k] = _preview_len[k - 1] + _preview.path[k].distance_to(_preview.path[k - 1])
+	if _preview.exploded() and settings.assist_full_arc:
+		_draw_zone(_preview.impact.x)
 	else:
 		(_zone.mesh as ImmediateMesh).clear_surfaces()
 
 
 func _clear_assist() -> void:
+	_preview = null
 	(_assist_arc.mesh as ImmediateMesh).clear_surfaces()
+	(_assist_back.mesh as ImmediateMesh).clear_surfaces()
 	(_zone.mesh as ImmediateMesh).clear_surfaces()
+
+
+## Tracer: dashes stream out of the barrel along the predicted path, like rapid
+## fire on fast-forward. Each time a wave reaches the ground the landing zone pulses.
+func _process_tracer(delta: float) -> void:
+	if phase != Phase.AIM or _preview == null or not settings.aim_assist or _preview_shown < 2:
+		return
+	var total := _preview_len[_preview_shown]
+	var real_speed := total / maxf(_preview.flight_time, 0.01)   # average shell speed (m/s)
+	var speed := real_speed * TRACER_SPEED
+	var cycle := total + 20.0   # head runs the path, short pause, repeats
+	var prev_head := fmod(_tracer_t * speed, cycle)
+	_tracer_t += delta
+	var head := fmod(_tracer_t * speed, cycle)
+	var offset := fmod(_tracer_t * speed, TRACER_SPACING)
+	# The bright "lead round" reaching the ground makes the landing zone pulse.
+	if prev_head < total and head >= total:
+		_zone_pulse = 1.0
+	_zone_pulse = maxf(_zone_pulse - delta * 2.5, 0.0)
+	_zone.transparency = 0.45 - 0.45 * _zone_pulse   # 0.45 = dimmer, 0 = full strength
+	var im := _assist_arc.mesh as ImmediateMesh
+	var back := _assist_back.mesh as ImmediateMesh
+	im.clear_surfaces()
+	back.clear_surfaces()
+	var d := offset
+	while d < total:
+		var d1 := minf(d + TRACER_DASH, total)
+		# Dashes fade in near the barrel and fade out at the end of a partial arc.
+		var a := clampf(d / 6.0, 0.25, 1.0)
+		if not settings.assist_full_arc:
+			a *= clampf((total - d) / (total * 0.4), 0.0, 1.0)
+		var pts := _sub_path(d, d1)
+		if pts.size() >= 2:
+			_ribbon_strip(back, pts, 0.95, Color(COL_OUTLINE, 0.7 * a), FRONT_Z + 0.45)
+			_ribbon_strip(im, pts, 0.5, Color(1, 1, 1, a), FRONT_Z + 0.5)
+		d += TRACER_SPACING
+	# Lead round: a bigger bright blob that runs the path once per cycle.
+	if head < total:
+		var hp := _sub_path(maxf(head - 3.0, 0.0), head)
+		if hp.size() >= 2:
+			_ribbon_strip(back, hp, 1.7, Color(COL_OUTLINE, 0.9), FRONT_Z + 0.55)
+			_ribbon_strip(im, hp, 1.0, COL_TRAIL, FRONT_Z + 0.6)
+
+
+## Points of the predicted path between two arc-length distances.
+func _sub_path(d0: float, d1: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := _preview_shown
+	var k := _preview_len.bsearch(d0)
+	k = clampi(k, 1, n)
+	out.append(_point_at(d0, k))
+	while k <= n and _preview_len[k] < d1:
+		out.append(_preview.path[k])
+		k += 1
+	out.append(_point_at(d1, clampi(k, 1, n)))
+	return out
+
+
+func _point_at(d: float, k: int) -> Vector2:
+	while k > 1 and _preview_len[k - 1] > d:
+		k -= 1
+	while k < _preview_shown and _preview_len[k] < d:
+		k += 1
+	var l0 := _preview_len[k - 1]
+	var l1 := _preview_len[k]
+	var f := 0.0 if l1 <= l0 else clampf((d - l0) / (l1 - l0), 0.0, 1.0)
+	return _preview.path[k - 1].lerp(_preview.path[k], f)
+
+
+## The real shot's trail stays briefly after impact, then fades so it never
+## lingers as a barrel-to-barrel arc during the next turn.
+func _process_trail_fade(delta: float) -> void:
+	if _trail_age < 0.0:
+		return
+	_trail_age += delta
+	var f := clampf((_trail_age - TRAIL_HOLD) / TRAIL_FADE, 0.0, 1.0)
+	_trail.transparency = f
+	if f >= 1.0:
+		(_trail.mesh as ImmediateMesh).clear_surfaces()
+		_trail_age = -1.0
 
 
 ## Ground band under the predicted impact: faint outer splash, strong inner core.
@@ -300,7 +414,7 @@ func _draw_ribbon(im: ImmediateMesh, path: PackedVector2Array, up_to: int, width
 	if pts.size() < 2:
 		return
 	if outline:
-		_ribbon_strip(im, pts, width * 2.0, COL_OUTLINE, FRONT_Z + 0.4)
+		_ribbon_strip(im, pts, width * 2.0, _trail_outline.darkened(0.3), FRONT_Z + 0.4)
 		_ribbon_strip(im, pts, width, COL_TRAIL, FRONT_Z + 0.5)
 	else:
 		_ribbon_strip(im, pts, width, Color(1, 1, 1, 0.9), FRONT_Z + 0.5)
@@ -385,7 +499,8 @@ func _build_world() -> void:
 	_flash.visible = false
 	add_child(_flash)
 	_trail = _overlay_mesh(false)   # opaque so the depth test keeps yellow over its outline
-	_assist_arc = _overlay_mesh()
+	_assist_back = _overlay_mesh(true, 1)
+	_assist_arc = _overlay_mesh(true, 2)
 	_zone = _overlay_mesh()
 
 	for i in 28:
@@ -399,13 +514,14 @@ func _build_world() -> void:
 		_streaks.append(s)
 
 
-func _overlay_mesh(transparent: bool = true) -> MeshInstance3D:
+func _overlay_mesh(transparent: bool = true, priority: int = 0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = ImmediateMesh.new()
 	var m := _unshaded(Color.WHITE)
 	m.vertex_color_use_as_albedo = true
 	if transparent:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.render_priority = priority   # higher draws later (on top) among transparent things
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	add_child(mi)
@@ -450,9 +566,9 @@ func _make_tank(color: Color) -> Node3D:
 	root.add_child(pivot)
 	var barrel := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(2.4, 0.45, 0.45)
+	bm.size = Vector3(2.0, 0.45, 0.45)   # tip = TankState.muzzle(), so shots leave the barrel end
 	barrel.mesh = bm
-	barrel.position.x = 1.2
+	barrel.position.x = 1.0
 	barrel.material_override = _mat(color.darkened(0.4))
 	pivot.add_child(barrel)
 	add_child(root)
@@ -571,7 +687,10 @@ func _update_hud() -> void:
 	_power_bar.max_value = m.rules.max_power
 	_power_bar.value = cur.power
 	_last_label.text = "Last shot: %s" % _last_aim.get(m.current, "—")
-	_assist_label.text = "Aim assist: %s (Tab)" % ("ON" if settings.aim_assist else "OFF")
+	var mode := "OFF"
+	if settings.aim_assist:
+		mode = "FULL" if settings.assist_full_arc else "PARTIAL"
+	_assist_label.text = "Aim assist: %s (Tab)" % mode
 
 
 ## Show elevation 0–90° plus which way the barrel points; easier to read than 0–180.

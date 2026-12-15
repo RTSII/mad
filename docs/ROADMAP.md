@@ -22,6 +22,7 @@ Throwaway-quality code, each in its own branch, to answer one question each:
 Progress:
 - [x] Grey-box v0 (P1 vs CPU): heightmap terrain with craters, angle/power aiming, gravity + wind shells (fixed-step, deterministic), blast damage, basic CPU that test-fires in the sim. Rules in `game/core`, `game/match`, `game/ai`, display in `game/main/prototype.gd`; unit tests in `tests/unit`. Covers spikes 2 and part of 1 and 5.
 - [x] Grey-box v0.1 (Rob's first playtest): bold trail, aim assist landing zone (D-011), wind gauge + streaks, big aim HUD, tap/hold aiming, CPU walks its shots in, opens maximized.
+- [x] Grey-box v0.2: animated tracer aim preview from the barrel + pulsing landing zone, FULL/PARTIAL/OFF assist, shot trail fades after impact.
 - [ ] Grey-box v1: 3 weapons, keyboard hot-seat for 2 humans, fall damage, 3D terrain carve within frame budget.
 
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.
