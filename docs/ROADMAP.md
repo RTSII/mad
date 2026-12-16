@@ -20,6 +20,14 @@ Throwaway-quality code, each in its own branch, to answer one question each:
 4. **Cameras:** side view → chase cam → back, skippable.
 5. **Grey-box fun test:** boxes and flat colors only, 2 tanks, 3 weapons, keyboard hot-seat. Is aiming and landing a hit fun with zero art?
 6. **Initiative fun test** (after the grey-box PR merges): round-robin vs weight-based initiative toggle, turn timer, Readiness rail, one timed reaction (Bulwark), foam berm, chambering. Plan and pass criteria: `combat.md` §13.
+Progress:
+- [x] Grey-box v0 (P1 vs CPU): heightmap terrain with craters, angle/power aiming, gravity + wind shells (fixed-step, deterministic), blast damage, basic CPU that test-fires in the sim. Rules in `game/core`, `game/match`, `game/ai`, display in `game/main/prototype.gd`; unit tests in `tests/unit`. Covers spikes 2 and part of 1 and 5.
+- [x] Grey-box v0.1 (Rob's first playtest): bold trail, aim assist landing zone (D-011), wind gauge + streaks, big aim HUD, tap/hold aiming, CPU walks its shots in, opens maximized.
+- [x] Grey-box v0.2: animated tracer aim preview from the barrel + pulsing landing zone, FULL/PARTIAL/OFF assist, shot trail fades after impact.
+- [x] Grey-box v0.3: sonar-style landing zone clipped to the dirt, target marker removed, "Skunkworks Sonar" aim palette.
+- [x] Grey-box v0.4: "Danger" palette (red core, amber splash; radar-green runner-up on F2), CPU tank violet, dynamic camera framing, 2.5D tilt + parallax + sky gradient + UI shadows.
+- [ ] Grey-box v1: 3 weapons, keyboard hot-seat for 2 humans, fall damage, 3D terrain carve within frame budget.
+
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.
 
 ## Phase 2 — Vertical slice

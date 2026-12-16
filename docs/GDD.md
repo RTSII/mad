@@ -77,8 +77,28 @@ Two modes (D-010):
 - Tools: Blender, Inkscape/Affinity, Krita.
 
 ## 12. UI / feedback
-- Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, wind indicator, trajectory hint (guess: partial arc shown on easy, hidden on hard).
+- Hit pop-ups ("DIRECT HIT", "x3 COMBO", "OVERKILL"), damage numbers, big wind arrow (length and colour = strength) plus drifting sky streaks.
+- Bold, outlined shell trail that stays on screen until the next shot. Readable aim panel: angle as elevation + direction, power bar, last shot's settings.
+- **Aim assist (D-011):** animated tracer dashes flowing from the barrel along the predicted path, a lead round whose landing sends a sonar ping through the predicted landing zone. The zone is the blast circle drawn flat on the terrain face and clipped to the dirt (exactly what gets carved): strong core, faint splash, pale rims. Modes FULL / PARTIAL / OFF; FULL by default while prototyping, to be limited before the slice.
+- The real shot's trail stays ~1.5 s after impact then fades, so old shots never clutter the next turn.
 - Juice: hit-stop, screen shake (with an accessibility toggle), impact flashes.
+
+### Aim-preview palette "Danger" (Rob, Dec 15; replaces "Skunkworks Sonar")
+Red means danger, so red is reserved for aim/impact UI. Final tanks won't be solid colours; in the grey-box the CPU tank is violet so red stays free.
+| Element (priority) | #1 Danger | Runner-up: Radar |
+|---|---|---|
+| Core impact (1) | Red `#FF2D1F` | Kelly green `#1FA84A` |
+| Splash zone (2) | Amber `#FFA21F`, faint | Amber-yellow `#F2C200`, faint |
+| Rims + sonar ping | Warm cream `#FFE3A3` | Mint `#C8FFD0` |
+| Tracer dashes | Red `#FF3B30` + ink outline | Green `#2ECC71` + ink outline |
+| Lead round | Hot white-yellow `#FFF2B0` | Pale mint `#EAFFEA` |
+| Real shot trail | Yellow, outline in shooter's team colour | same |
+F2 cycles palettes in debug builds for review. Flag: red/green colour-blind pairs still need an accessibility palette option.
+
+### Camera framing and depth (grey-box)
+- Dynamic orthographic camera frames every live tank plus the predicted landing point and arc apex (or the shell in flight), never closer than 90 m across, smoothed. Ground line sits just above the aim panel.
+- Camera tilted 12° down so the terrain's sunlit top lip shows; terrain front face darkens with depth; sky gradient; two hazy parallax hill layers; UI panels and text get drop shadows.
+- This is grey-box depth only. Real depth (cel shading, outlines, lighting, atmospheric perspective, 3D props) comes with the Phase 1 look test.
 
 ## 13. Audio
 TBD. Only licensed or self-made music/SFX; keep a `CREDITS.md` with the license of every bought or free asset from day one.
