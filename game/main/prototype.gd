@@ -27,6 +27,7 @@ const DIRT_LIP := Color("#a08a5c")
 const DIRT_TOP_BACK := Color("#6e5c40")
 const CAM_TILT := 12.0           ## degrees the camera looks down (shows the terrain top = depth)
 const CAM_MIN_WIDTH := 90.0      ## never zoom closer than this many metres across
+const CAM_MAX_WIDTH_FACTOR := 2.0  ## may zoom out past the map width so even a straight-up max-power lob fits
 const PANEL_FRACTION := 0.2      ## bottom of the screen used by the aim panel
 const TOP_FRACTION := 0.16       ## top of the screen used by HP bars + wind gauge
 const COL_OUTLINE := Color(0.05, 0.05, 0.08)
@@ -678,13 +679,15 @@ func _update_camera(delta: float) -> void:
 	var want_w := maxf(hi.x - lo.x + 40.0, CAM_MIN_WIDTH)
 	var usable_h := 1.0 - PANEL_FRACTION - TOP_FRACTION
 	want_w = maxf(want_w, (maxf(hi.y, 30.0) + 8.0) / usable_h * aspect)
-	want_w = minf(want_w, w * 1.05)
+	want_w = minf(want_w, w * CAM_MAX_WIDTH_FACTOR)
 	var view_h := want_w / aspect
 	var cx := clampf((lo.x + hi.x) * 0.5, want_w * 0.5 - 2.0, w - want_w * 0.5 + 2.0)
 	if want_w >= w:
 		cx = w * 0.5
-	# Ground line (y = 0) sits just above the bottom aim panel.
+	# Ground line (y = 0) sits just above the bottom aim panel...
 	var cy := view_h * (0.5 - PANEL_FRACTION)
+	# ...unless a very high lob still doesn't fit at max zoom-out: then raise the view.
+	cy = maxf(cy, hi.y + 8.0 - view_h * (0.5 - TOP_FRACTION))
 	var k := clampf(delta * 2.5, 0.0, 1.0)
 	_cam_focus = _cam_focus.lerp(Vector2(cx, cy), k)
 	_cam.size = lerpf(_cam.size, want_w, k)
