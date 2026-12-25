@@ -82,3 +82,18 @@ static func _nearest_enemy(m: MatchState) -> TankState:
 		if best == null or absf(t.x - me.x) < absf(best.x - me.x):
 			best = t
 	return best
+
+
+## Initiative spike: CPU picks a shell weight. Mostly keeps its chambered round
+## (no +15), goes light to finish a weak target, sometimes heavy for burst.
+static func choose_weight(m: MatchState, rng: RandomNumberGenerator) -> int:
+	var me := m.current_tank()
+	var target := _nearest_enemy(m)
+	if target != null and target.hp <= int(m.rules.blast_damage * m.rules.weight_damage[GameRules.Weight.LIGHT]):
+		return GameRules.Weight.LIGHT
+	var r := rng.randf()
+	if r < 0.5:
+		return me.chambered
+	if r < 0.75:
+		return GameRules.Weight.HEAVY
+	return GameRules.Weight.LIGHT
