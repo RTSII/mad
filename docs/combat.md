@@ -230,6 +230,13 @@ A Battle/Party Mode option, never the default and never in the campaign.
 ## 13. Grey-box test plan: prove initiative is fun
 Runs after the current grey-box PR (PR 5) merges, on a `spike/initiative` branch. Ugly on purpose.
 
+**Status (Dec 25):** built on a branch stacked on PR 5; waiting on Rob's playtest. Code: `game/combat/` (clock, reaction grading, Threat Card, metrics), `game/match/match_state.gd` (launch → reactions → resolve), `game/ui/` (rail, pause, slow-mo ring). Spike simplifications, all guesses to revisit after the playtest:
+- Chambering: the round you fired stays loaded and shows over your tank; pressing 1/2/3 for a different weight swaps it for +15.
+- Brace is not in the spike; the only pass is the timer running out (+60).
+- Pause resumes with a 1 s countdown but doesn't rewind 1 s yet.
+- One defender per shot (1v1). A human who doesn't press keeps the charge; a press graded Miss spends it.
+- Light can finish off a weak target: the CPU picks light when the target has ≤ 30 HP, otherwise keeps its loaded round half the time.
+
 **Build:**
 1. `GameRules.turn_mode` toggle: `ROUND_ROBIN` vs `INITIATIVE` (same map seeds, same CPU).
 2. Light / Standard / Heavy versions of the existing HE shell (60 / 100 / 140 ticks; damage 60% / 100% / 150%).

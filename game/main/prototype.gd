@@ -29,8 +29,12 @@ const CAM_TILT := 12.0           ## degrees the camera looks down (shows the ter
 const CAM_MIN_WIDTH := 90.0      ## never zoom closer than this many metres across
 const CAM_MAX_WIDTH_FACTOR := 2.0  ## may zoom out past the map width so even a straight-up max-power lob fits
 const PANEL_FRACTION := 0.2      ## bottom of the screen used by the aim panel
-const TOP_FRACTION := 0.16       ## top of the screen used by HP bars + wind gauge
+const TOP_FRACTION := 0.2        ## top of the screen used by HP bars, wind gauge + Readiness rail
 const COL_OUTLINE := Color(0.05, 0.05, 0.08)
+# Initiative spike (combat.md §13)
+const SLOWMO_SCALE := 0.3       ## threat slow-mo speed
+const SLOWMO_GAME_TIME := 0.3   ## seconds of shell flight shown in slow-mo (= 1 s real at 0.3x)
+const METRICS_FILE := "user://initiative_metrics.csv"
 # Aim-preview palettes (creative pass with Rob, Dec 15). #1 "Danger" is the default;
 # F2 cycles palettes in debug builds only, for side-by-side review.
 const PALETTES := [
@@ -96,6 +100,23 @@ var _last_label: Label
 var _turn_label: Label
 var _assist_label: Label
 var _banner: Label
+# Initiative spike
+var turn_mode: GameRules.TurnMode = GameRules.TurnMode.INITIATIVE
+var _sel_weight: int = GameRules.Weight.STANDARD
+var _turn_time := 0.0
+var _play_time := 0.0           ## unpaused seconds (pause freezes the tree, so this stops too)
+var _metrics := SpikeMetrics.new()
+var _rail: ReadinessRail
+var _ring2d: ReactionRing
+var _pause: PauseOverlay
+var _threat_labels: Array[Label] = []
+var _popup: Label
+var _weight_label: Label
+var _timer_label: Label
+var _flight_real := 0.0
+var _flight_scale := 1.0
+var _impact_real := -1.0
+var _react := {}                ## {defender, human, press, grade}
 
 
 func _apply_palette(i: int) -> void:
@@ -118,8 +139,11 @@ func _ready() -> void:
 
 
 func _new_round() -> void:
-	match_state = MatchState.new()
+	var rules := GameRules.new()
+	rules.turn_mode = turn_mode
+	match_state = MatchState.new(rules)
 	match_state.setup(rng.randi(), [{"name": "P1"}, {"name": "CPU", "cpu": true}])
+	_metrics.start_round(_mode_name(), _play_time, 0)
 	for n in _tank_nodes:
 		n.queue_free()
 	_tank_nodes.clear()
@@ -138,16 +162,25 @@ func _new_round() -> void:
 
 func _start_turn() -> void:
 	_preview_key = ""
+	_ring2d.visible = false
 	if match_state.is_over():
 		phase = Phase.OVER
 		var w := match_state.tanks[match_state.winner]
-		_banner.text = "%s WINS!\nPress R for a new map" % w.name
+		_metrics.end_round(_play_time)
+		_save_metrics()
+		_banner.text = "%s WINS!\n%s\nR new map   M switch mode" % [w.name, _metrics.summary()]
 		_clear_assist()
-	elif match_state.current_tank().is_cpu:
+		_update_hud()
+		return
+	_metrics.turn_started(match_state.current, _play_time)
+	_sel_weight = match_state.current_tank().chambered
+	_turn_time = match_state.rules.turn_time_limit
+	if match_state.current_tank().is_cpu:
 		phase = Phase.CPU_THINK
 		_think_t = 0.0
 		var shots: int = _cpu_shots.get(match_state.current, 0)
 		_cpu_choice = CpuAimer.choose_shot(match_state, CPU_DIFFICULTY, rng, shots)
+		_sel_weight = CpuAimer.choose_weight(match_state, rng)
 		_clear_assist()
 	else:
 		phase = Phase.AIM
@@ -166,8 +199,8 @@ func _process(delta: float) -> void:
 	_process_trail_fade(delta)
 	_update_camera(delta)
 	_process_tracer(delta)
-	if Input.is_action_just_pressed("ui_cancel"):
-		get_tree().quit()
+	_play_time += delta
+	_update_spike_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -175,6 +208,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_R:
 				_new_round()
+			KEY_ESCAPE:
+				_pause.open()
+			KEY_M:
+				turn_mode = GameRules.TurnMode.ROUND_ROBIN if turn_mode == GameRules.TurnMode.INITIATIVE \
+					else GameRules.TurnMode.INITIATIVE
+				_new_round()
+			KEY_1, KEY_2, KEY_3:
+				if phase == Phase.AIM:
+					_sel_weight = event.keycode - KEY_1
+					_update_hud()
+			KEY_B:
+				if phase == Phase.AIM and match_state.quick_berm():
+					_rebuild_terrain()
+					_sync_tanks()
+					_preview_key = ""
+					_show_popup(match_state.current, "FOAM BERM +%d" % match_state.rules.berm_cost, COL_P1)
+					_update_hud()
 			KEY_TAB:
 				# Cycle: FULL -> PARTIAL -> OFF -> FULL
 				if settings.aim_assist and settings.assist_full_arc:
@@ -211,9 +261,24 @@ func _process_aim(delta: float) -> void:
 	t.power = clampf(snappedf(t.power + p_step, 0.1), r.min_power, r.max_power)
 	_sync_tanks()
 	_update_assist()
+	_turn_time -= delta
+	if _turn_time <= 0.0:
+		_timeout_pass()
+		return
 	_update_hud()
 	if Input.is_action_just_pressed("ui_accept"):
 		_fire()
+
+
+## Turn timer ran out: counts as a pass (no auto-fire).
+func _timeout_pass() -> void:
+	var who := match_state.current
+	if not match_state.current_tank().is_cpu:
+		_metrics.human_turn_done(GameRules.Weight.STANDARD, match_state.turn_used_quick)
+	match_state.pass_turn()
+	_show_popup(who, "TIME! PASS +%d" % match_state.rules.timeout_pass_cost, Color("#ffa21f"))
+	_clear_assist()
+	_start_turn()
 
 
 ## Tap = exactly one step. Hold = continuous, ramping up to max_rate units/second.
@@ -259,27 +324,84 @@ func _fire() -> void:
 	_trail_outline = COL_P1 if match_state.current == 0 else COL_CPU
 	_trail_age = -1.0
 	_trail.transparency = 0.0
-	# The rules resolve the whole shot now; we just replay it.
-	_shot = match_state.fire_current()
+	if not t.is_cpu:
+		_metrics.human_turn_done(_sel_weight, match_state.turn_used_quick)
+	# Step 1: simulate. Damage waits until the defender has had its reaction window.
+	_shot = match_state.launch_current(_sel_weight)
 	_flight_t = 0.0
+	_flight_real = 0.0
+	_impact_real = -1.0
+	_react = {}
+	for d in match_state.threatened_tanks():
+		if match_state.tanks[d].reaction_charges <= 0:
+			continue
+		if match_state.tanks[d].is_cpu:
+			match_state.use_reaction(d)
+			_react = {"defender": d, "human": false, "press": -1.0,
+				"grade": Reaction.cpu_roll(CPU_DIFFICULTY, rng)}
+		else:
+			_react = {"defender": d, "human": true, "press": -1.0, "grade": Reaction.Grade.NONE}
+		break   # one defender per shot in the 1v1 spike
 	_shell.visible = true
 	phase = Phase.FLIGHT
 
 
 func _process_flight(delta: float) -> void:
-	_flight_t += delta * FLIGHT_SPEED
-	var i := mini(int(_flight_t / match_state.rules.sim_step), _shot.path.size() - 1)
-	var p := _shot.path[i]
-	_shell.position = Vector3(p.x, p.y, FRONT_Z)
-	_draw_ribbon(_trail.mesh as ImmediateMesh, _shot.path, i, 0.9, true)
-	if i >= _shot.path.size() - 1:
+	var r := match_state.rules
+	var total := (_shot.path.size() - 1) * r.sim_step
+	var human_window: bool = _react.get("human", false) and _react.press < 0.0
+	# Threat slow-mo: last moments before impact run at 0.3x for a human defender.
+	_flight_scale = 1.0
+	if human_window and total - _flight_t <= SLOWMO_GAME_TIME * FLIGHT_SPEED:
+		_flight_scale = SLOWMO_SCALE
+	_flight_real += delta
+	if human_window and Input.is_action_just_pressed("ui_accept"):
+		match_state.use_reaction(_react.defender)
+		_react.press = _flight_real
+	if _impact_real < 0.0:
+		_flight_t = minf(_flight_t + delta * FLIGHT_SPEED * _flight_scale, total)
+		var i := mini(int(_flight_t / r.sim_step), _shot.path.size() - 1)
+		var p := _shot.path[i]
+		_shell.position = Vector3(p.x, p.y, FRONT_Z)
+		_draw_ribbon(_trail.mesh as ImmediateMesh, _shot.path, i, 0.9, true)
+		if _react.get("human", false) and _shot.exploded():
+			var k := clampf((total - _flight_t) / (SLOWMO_GAME_TIME * FLIGHT_SPEED * 2.0), 0.0, 1.0)
+			var c := _cam.unproject_position(Vector3(_shot.impact.x, _shot.impact.y, FRONT_Z))
+			_ring2d.show_ring(c, 30.0 + 170.0 * k, COL_P1)
+		if i < _shot.path.size() - 1:
+			return
+		_impact_real = _flight_real
 		_shell.visible = false
-		_trail_age = 0.0
-		if _shot.exploded():
-			_boom(_shot.impact)
-		_rebuild_terrain()
-		_sync_tanks()
-		_start_turn()
+	# A human defender may still press a little after impact (late half of the Good window).
+	if human_window and _flight_real < _impact_real + r.good_window * 0.5:
+		return
+	_resolve_shot()
+
+
+## Step 2: grade the reaction, apply damage, then hand the turn on.
+func _resolve_shot() -> void:
+	var r := match_state.rules
+	var reductions := {}
+	if not _react.is_empty():
+		var g: int = _react.grade
+		if _react.human:
+			g = Reaction.Grade.MISS if _react.press < 0.0 else Reaction.grade(_react.press - _impact_real, r)
+			if _react.press >= 0.0:
+				_metrics.reaction(g)
+		if g == Reaction.Grade.MISS and _react.human and _react.press < 0.0:
+			pass   # no press: no popup, charge kept
+		else:
+			reductions[_react.defender] = Reaction.reduction(g, r)
+			var col := Color("#ffe3a3") if g == Reaction.Grade.PERFECT else (Color.WHITE if g == Reaction.Grade.GOOD else Color("#ff3b30"))
+			_show_popup(_react.defender, Reaction.grade_name(g), col)
+	_ring2d.visible = false
+	match_state.resolve_pending(reductions)
+	_trail_age = 0.0
+	if _shot.exploded():
+		_boom(_shot.impact)
+	_rebuild_terrain()
+	_sync_tanks()
+	_start_turn()
 
 
 # ---------- aim assist: partial arc + landing zone ----------
@@ -869,11 +991,43 @@ func _build_hud() -> void:
 	_assist_label = _label(18, Color(0.75, 0.75, 0.75))
 	side.add_child(_assist_label)
 	row.add_child(side)
+	_timer_label = _label(38, Color.WHITE)
+	_timer_label.custom_minimum_size = Vector2(80, 0)
+	row.add_child(_timer_label)
+	_weight_label = _label(22, Color("#ffe3a3"))
+	_weight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_weight_label)
 
 	var help := _label(16, Color(1, 1, 1, 0.8))
-	help.text = "←/→ angle   ↑/↓ power   tap = 1 step, hold = fast, Shift = fine   Space fire   Tab aim assist   R new map   F11 fullscreen   Esc quit"
+	help.text = "←/→ angle   ↑/↓ power   Shift fine   1/2/3 shell weight   B foam berm   Space fire / Bulwark   Tab aim assist   M mode   R new map   Esc pause"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(help)
+
+	# Readiness rail under the wind gauge.
+	_rail = ReadinessRail.new()
+	_rail.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_rail.custom_minimum_size = Vector2(760, 80)
+	_rail.size = Vector2(760, 80)
+	_rail.position = Vector2(-380, 104)
+	root.add_child(_rail)
+
+	# Base-tier Threat Card over each tank (name + chambered round).
+	for i in 2:
+		var tl := _label(18, COL_P1 if i == 0 else COL_CPU)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.custom_minimum_size = Vector2(200, 0)
+		root.add_child(tl)
+		_threat_labels.append(tl)
+
+	_popup = _label(40, Color.WHITE)
+	_popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_popup.custom_minimum_size = Vector2(400, 0)
+	_popup.visible = false
+	root.add_child(_popup)
+
+	_ring2d = ReactionRing.new()
+	_ring2d.visible = false
+	root.add_child(_ring2d)
 
 	_banner = _label(64, Color.WHITE)
 	_banner.set_anchors_preset(Control.PRESET_CENTER)
@@ -881,6 +1035,12 @@ func _build_hud() -> void:
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_child(_banner)
+
+	var pause_layer := CanvasLayer.new()
+	pause_layer.layer = 10
+	add_child(pause_layer)
+	_pause = PauseOverlay.new()
+	pause_layer.add_child(_pause)
 
 
 func _update_hud() -> void:
@@ -892,7 +1052,7 @@ func _update_hud() -> void:
 		_hp_bars[i].value = t.hp
 	_wind_gauge.set_wind(m.wind, m.rules.max_wind)
 	var cur := m.current_tank()
-	_turn_label.text = "%s  %s" % [cur.name, "aiming…" if cur.is_cpu else "your turn"]
+	_turn_label.text = "%s\n%s" % [cur.name, "aiming…" if cur.is_cpu else "your turn"]
 	_angle_label.text = "ANGLE %s" % _angle_text(cur.angle)
 	_power_label.text = "POWER %.1f" % cur.power
 	_power_bar.max_value = m.rules.max_power
@@ -902,6 +1062,86 @@ func _update_hud() -> void:
 	if settings.aim_assist:
 		mode = "FULL" if settings.assist_full_arc else "PARTIAL"
 	_assist_label.text = "Aim assist: %s (Tab)" % mode
+	var cost := m.turn_cost(_sel_weight)
+	_weight_label.visible = phase == Phase.AIM   # the CPU's choice stays hidden until it fires
+	var parts: Array[String] = []
+	for w in 3:
+		var tag := "%d %s" % [w + 1, GameRules.weight_name(w)]
+		parts.append("[%s]" % tag if w == _sel_weight else tag)
+	_weight_label.text = "%s     turn cost +%d%s%s" % ["   ".join(parts), cost,
+		"  (re-chamber +%d)" % m.rules.rechamber_cost if _sel_weight != cur.chambered else "",
+		"  (berm +%d)" % m.rules.berm_cost if m.turn_used_quick else ""]
+	if phase == Phase.AIM:
+		_timer_label.text = "%d s" % ceili(maxf(_turn_time, 0.0))
+		_timer_label.add_theme_color_override("font_color", Color("#ff3b30") if _turn_time <= 5.0 else Color.WHITE)
+	else:
+		_timer_label.text = ""
+
+
+func _mode_name() -> String:
+	return "INITIATIVE" if turn_mode == GameRules.TurnMode.INITIATIVE else "ROUND-ROBIN"
+
+
+## Per-frame spike UI: Readiness rail + ghost chip, Threat Card labels over tanks.
+func _update_spike_ui() -> void:
+	var m := match_state
+	if m == null:
+		return
+	var colors := [COL_P1, COL_CPU]
+	var glyphs := ["■", "▲"]
+	var chips: Array = []
+	for i in m.tanks.size():
+		if not m.tanks[i].is_alive():
+			continue
+		chips.append({"name": m.tanks[i].name, "color": colors[i % 2], "glyph": glyphs[i % 2],
+			"readiness": float(m.readiness_of(i)), "acting": i == m.current and not m.is_over()})
+	var ghost := {}
+	if phase == Phase.AIM:   # the CPU's choice stays hidden until it fires
+		var cost := m.turn_cost(_sel_weight)
+		ghost = {"readiness": float(m.clock.preview(m.current, cost)), "color": colors[m.current % 2],
+			"text": "%s if %s" % [m.current_tank().name, GameRules.weight_name(_sel_weight)]}
+	var mode_text := "%s  (M to switch)" % _mode_name()
+	if turn_mode == GameRules.TurnMode.ROUND_ROBIN:
+		mode_text = "ROUND-ROBIN: rail is info only  (M)"
+	_rail.show_state(chips, ghost, mode_text)
+	for i in mini(m.tanks.size(), _threat_labels.size()):
+		var t := m.tanks[i]
+		var tl := _threat_labels[i]
+		tl.visible = t.is_alive()
+		if not tl.visible:
+			continue
+		# What the other side is allowed to see (base tier): name, HP, chambered class.
+		var card := ThreatCard.view(t, ThreatCard.Tier.BASE)
+		tl.text = "%s\n%s loaded" % [card.name, card.chambered]
+		var sp := _cam.unproject_position(Vector3(t.x, t.y + 4.5, FRONT_Z))
+		tl.position = sp - Vector2(tl.size.x * 0.5, tl.size.y)
+
+
+func _show_popup(index: int, text: String, color: Color) -> void:
+	var t := match_state.tanks[index]
+	_popup.text = text
+	_popup.add_theme_color_override("font_color", color)
+	_popup.position = _cam.unproject_position(Vector3(t.x, t.y + 12.0, FRONT_Z)) - Vector2(200, 40)
+	_popup.modulate.a = 1.0
+	_popup.visible = true
+	var tw := create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_property(_popup, "modulate:a", 0.0, 0.5)
+
+
+func _save_metrics() -> void:
+	var exists := FileAccess.file_exists(METRICS_FILE)
+	var f := FileAccess.open(METRICS_FILE, FileAccess.READ_WRITE if exists else FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not write " + METRICS_FILE)
+		return
+	if exists:
+		f.seek_end()
+	else:
+		f.store_line(SpikeMetrics.csv_header())
+	f.store_line(_metrics.csv_row())
+	f.close()
+	print("Round metrics: ", _metrics.summary(), "  -> ", ProjectSettings.globalize_path(METRICS_FILE))
 
 
 ## Show elevation 0–90° plus which way the barrel points; easier to read than 0–180.
