@@ -9,6 +9,8 @@ var hp: int = 100
 var angle: float = 45.0      ## degrees, 0 = right, 180 = left
 var power: float = 60.0      ## 0..100
 var is_cpu: bool = false
+var chambered: int = GameRules.Weight.STANDARD  ## round loaded for next turn (enemies see its class)
+var reaction_charges: int = 1                    ## Bulwark charges, refilled at the start of own turn
 
 
 func is_alive() -> bool:

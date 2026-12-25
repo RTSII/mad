@@ -3,11 +3,11 @@ class_name Damage
 extends RefCounted
 
 
-static func blast_damage(rules: GameRules, distance: float) -> int:
+static func blast_damage(rules: GameRules, distance: float, multiplier: float = 1.0) -> int:
 	if distance >= rules.blast_radius:
 		return 0
 	var f := 1.0 - maxf(distance, 0.0) / rules.blast_radius
-	return int(round(rules.blast_damage * f))
+	return int(round(rules.blast_damage * f * multiplier))
 
 
 ## Radius of the "core" zone: where a hit still does at least half damage.

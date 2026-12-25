@@ -25,7 +25,8 @@ Progress:
 - [x] Grey-box v0.1 (Rob's first playtest): bold trail, aim assist landing zone (D-011), wind gauge + streaks, big aim HUD, tap/hold aiming, CPU walks its shots in, opens maximized.
 - [x] Grey-box v0.2: animated tracer aim preview from the barrel + pulsing landing zone, FULL/PARTIAL/OFF assist, shot trail fades after impact.
 - [x] Grey-box v0.3: sonar-style landing zone clipped to the dirt, target marker removed, "Skunkworks Sonar" aim palette.
-- [x] Grey-box v0.4: "Danger" palette (red core, amber splash; radar-green runner-up on F2), CPU tank violet, dynamic camera framing, 2.5D tilt + parallax + sky gradient + UI shadows.
+- [x] Grey-box v0.4: "Danger" palette (red core, amber splash; radar-green runner-up on F2), CPU tank violet, dynamic camera framing, 2.5D tilt + parallax + sky gradient + UI shadows. Palette is provisional until Rob picks.
+- [x] Initiative spike built (spike 6, stacked on the grey-box PR): Readiness clock with tie-break + 2-in-a-row cap, light/standard/heavy shells, chambering (+15 to swap), foam berm, 20 s timer (expiry = pass), penalty-free pause, Readiness rail with ghost chip, base-tier Threat Card over each tank, Bulwark with threat slow-mo, CPU weight choice + reaction rolls, M toggles round-robin/initiative, per-round metrics to `user://initiative_metrics.csv`. Playtest vs `combat.md` §13 pass criteria still open (Rob's hand-check).
 - [ ] Grey-box v1: 3 weapons, keyboard hot-seat for 2 humans, fall damage, 3D terrain carve within frame budget.
 
 **Exit:** the grey-box test is fun with two people in the room, and each spike answers its question; decisions logged in `decisions.md`.

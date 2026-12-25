@@ -80,3 +80,15 @@ func carve_circle(center: Vector2, radius: float) -> void:
 		var top := center.y + half
 		var removed := clampf(minf(heights[c], top) - bottom, 0.0, INF)
 		heights[c] = maxf(heights[c] - removed, 0.0)
+
+
+## Add a smooth mound (foam berm). Raised-cosine profile: full height at the
+## centre, zero at +/- half_width.
+func add_mound(cx: float, half_width: float, height: float) -> void:
+	if half_width <= 0.0:
+		return
+	var first := maxi(0, int(ceil((cx - half_width) / column_spacing)))
+	var last := mini(heights.size() - 1, int(floor((cx + half_width) / column_spacing)))
+	for c in range(first, last + 1):
+		var dx := c * column_spacing - cx
+		heights[c] += height * 0.5 * (1.0 + cos(PI * dx / half_width))
